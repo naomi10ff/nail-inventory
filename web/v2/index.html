@@ -853,7 +853,7 @@ async function toStart() {
     return;
   }
   html += '<p class="h2">今月はじめての棚卸です</p><p class="hint">お店の商品を、棚ごとに順番に読み取っていきます。<br>同じ商品がいくつかあるときは、1つ読んでから「＋」で数を合わせても大丈夫です。</p>' +
-    '<div class="note note-amber"><b>2人以上で数えるとき</b><br>・最後の確認画面の「在庫0として送る」の✓は、<b>だれが入れても大丈夫</b><br>・ほかの人がもう数えた商品は、0になりません</div>' +
+    '<div class="note note-amber"><b>使い切った商品は数えません</b><br>・お店にある商品だけ読み取ってください<br>・2人以上で数えても大丈夫です（ほかの人が数えた商品はそのまま残ります）</div>' +
     '<div class="spacer"></div><button class="btn btn-primary" id="btn-start">カメラを起動して始める</button>';
   body.innerHTML = html;
   $('btn-start').addEventListener('click', () => { S.tally = {}; S.mode = 'overwrite'; toScan(); });
@@ -1830,7 +1830,9 @@ async function toReview() {
   $('review-error').textContent = '';
   reviewTab = 'scanned';
   $('zero-unscanned').checked = false;
-  $('zero-wrap').style.display = S.mode === 'overwrite' ? 'block' : 'none';
+  // 11/30〜 使い切った商品はお店では数えない。数えていない商品は本社の棚卸の確認でまとめて0にするので、
+  // お店の「在庫0として送る」の✓は出さない(✓が外れたままなので0は送られない)。
+  $('zero-wrap').style.display = 'none';
   if (!S.productsLoaded) { $('review-list').innerHTML = '<div class="empty">商品の一覧を読み込んでいます…</div>'; await loadProducts(); }
   renderReview();
 }

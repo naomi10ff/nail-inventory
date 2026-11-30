@@ -378,6 +378,9 @@ const REV_CATS = [
   ['more', '数が増えている', '数えまちがい？ 入荷の登録漏れ？', '#1E40AF']
 ];
 function prevL0(d) { return revPrevLabel(d); }
+// 11/30〜 使い切った商品はお店では数えない。今回の棚卸で数えていないのに在庫が残っている商品を
+// 本社がまとめて0にしてから承認する(お店の「在庫0として送る」の✓の代わり)。
+function uncountedOf(d) { return ((d && d.items) || []).filter((i) => i.counted === false && i.currentStock > 0); }
 function revCat(i) {
   if (i.diff === 0) return '';
   if (i.diff > 0) return 'more';
@@ -392,7 +395,7 @@ function reviewHtml() {
   const items = revItems(d).slice().sort(byBrand);
   const words = norm(S.revSearch).split(/\s+/).filter(Boolean);
   const order = { in0: 0, gone: 1, less: 2, more: 3, '': 4 };
-  const shown = items.filter((i) => (S.revFilter === 'all' || (S.revFilter === 'diff' ? i.diff !== 0 : revCat(i) === S.revFilter)) && (!words.length || words.every((w) => norm([i.brand, i.name, i.colorNo, i.code].join(' ')).includes(w))))
+  const shown = items.filter((i) => (S.revFilter === 'all' || (S.revFilter === 'unc' ? (i.counted === false && i.currentStock > 0) : S.revFilter === 'diff' ? i.diff !== 0 : revCat(i) === S.revFilter)) && (!words.length || words.every((w) => norm([i.brand, i.name, i.colorNo, i.code].join(' ')).includes(w))))
     .sort((a, b) => order[revCat(a)] - order[revCat(b)] || byBrand(a, b));
   const catCount = {}; items.forEach((i) => { const c = revCat(i); if (c) catCount[c] = (catCount[c] || 0) + 1; });
   const ev = d.stocktakeEvents || [];
@@ -403,6 +406,13 @@ function reviewHtml() {
   const checkCard = '<div class="card" style="display:flex; flex-direction:column; gap:10px"><b style="font-size:15px">承認の前の確認リスト</b>' +
     '<p class="hint">「あるはずの数（' + prevL0(d) + '＋そのあとの入荷−廃棄）」と「棚卸で数えた数」がちがう商品です。押すと下の表がしぼられます。</p>' +
     '<div class="grid4">' + REV_CATS.map((c) => '<button class="stat" data-rev-filter="' + c[0] + '" style="text-align:left; cursor:pointer;' + (S.revFilter === c[0] ? ' outline:2px solid var(--blue);' : '') + '"><div class="stat-label">' + c[1] + '</div><div class="stat-num" style="color:' + c[3] + '">' + (catCount[c[0]] || 0) + '品</div><div class="stat-label">' + c[2] + '</div></button>').join('') + '</div></div>';
+  const unc = uncountedOf(d);
+  const canZero = unc.length > 0 && st.status !== '承認済み' && st.status !== '未実施';
+  const uncCard = canZero ? '<div class="card" style="display:flex; flex-direction:column; gap:10px; border:2px solid #F59E0B">' +
+    '<div class="row-flex"><b style="font-size:15px">数えていない商品（在庫が残っている）：' + unc.length + '品</b>' +
+    '<button class="pill' + (S.revFilter === 'unc' ? ' on' : '') + '" data-rev-filter="unc">一覧を見る</button>' +
+    '<button class="btn btn-danger" id="btn-zero-unc" style="margin-left:auto">まとめて0にする</button></div>' +
+    '<p class="hint">使い切った商品はお店では数えません。今回の棚卸で数えていない商品は、前の数のまま残っています（差異0に見えます）。一覧を見て、0にしてから承認してください。</p></div>' : '';
   const prevL = revPrevLabel(d), curL = monthShort(S.month) + '末';
   const baseSeg = d.baseDate ? '<span class="hint" style="margin-left:8px">比べる相手：</span><div class="seg">' +
     '<button data-rev-base="base" class="' + (S.revBase === 'base' ? 'on' : '') + '">前回の棚卸（' + (new Date(d.baseDate).getMonth() + 1) + '/' + new Date(d.baseDate).getDate() + '）</button>' +
@@ -417,10 +427,11 @@ function reviewHtml() {
     '<div class="stat"><div class="stat-label">棚卸の実施日</div><div class="stat-num">' + esc(dateStr) + '</div></div>' +
     '<div class="stat"><div class="stat-label">差異のある商品</div><div class="stat-num" style="color:var(--amber)">' + st.diff + '品</div></div>' +
     '<div class="stat"><div class="stat-label">多かった / 少なかった</div><div class="stat-num">' + items.filter((i) => i.diff > 0).length + ' / ' + items.filter((i) => i.diff < 0).length + '</div></div>' +
-    '<div class="stat"><div class="stat-label">送信（最新の担当）</div><div class="stat-num" style="font-size:15px">' + ev.length + '回' + (latest ? '（' + esc(latest.staffName || '不明') + '）' : '') + '</div></div></div>' + checkCard +
+    '<div class="stat"><div class="stat-label">送信（最新の担当）</div><div class="stat-num" style="font-size:15px">' + ev.length + '回' + (latest ? '（' + esc(latest.staffName || '不明') + '）' : '') + '</div></div></div>' + uncCard + checkCard +
     '<div class="table"><div class="row-flex" style="padding:10px 12px; border-bottom:1px solid var(--line)">' +
     '<button class="pill' + (S.revFilter === 'diff' ? ' on' : '') + '" data-rev-filter="diff">差異のある商品だけ</button>' +
     (catInfo(S.revFilter) ? '<button class="pill on" data-rev-filter="' + S.revFilter + '">' + catInfo(S.revFilter)[1] + '</button>' : '') +
+    (S.revFilter === 'unc' ? '<button class="pill on" data-rev-filter="unc">数えていない商品</button>' : '') +
     '<button class="pill' + (S.revFilter === 'all' ? ' on' : '') + '" data-rev-filter="all">すべて</button>' +
     '<input class="input" id="rev-search" placeholder="品名・カラー番号で探す" value="' + esc(S.revSearch) + '" style="margin-left:auto; width:260px"></div>' +
     '<div class="thead" style="' + cols + '"><span>ブランド</span><span>商品</span><span class="r">' + prevL + '</span><span class="r">入荷</span><span class="r">破棄</span><span class="r">' + curL + '</span><span class="r">差異</span><span style="padding-left:12px">見当</span></div>' +
@@ -428,7 +439,7 @@ function reviewHtml() {
       '<span class="r">' + i.prevStock + '</span><span class="r" style="color:var(--green)">' + (i.incoming ? '+' + i.incoming : '—') + '</span><span class="r" style="color:var(--amber)">' + (i.disposal ? '−' + i.disposal : '—') + '</span>' +
       '<span class="r" style="font-weight:700">' + i.currentStock + '</span><span class="r">' + (i.diff === 0 ? '<span class="muted">0</span>' : '<span class="diff ' + (i.diff > 0 ? 'plus">+' + i.diff : 'minus">−' + Math.abs(i.diff)) + '</span>') + '</span>' +
       '<span style="padding-left:12px; font-size:12px; color:' + (catInfo(revCat(i)) ? catInfo(revCat(i))[3] : 'var(--sub)') + '">' + (catInfo(revCat(i)) ? catInfo(revCat(i))[1] : '') + '</span></div>').join('')
-      : '<div class="empty">' + (S.revFilter === 'diff' && !words.length ? '差異のある商品はありません' : '見つかりませんでした') + '</div>') +
+      : '<div class="empty">' + (S.revFilter === 'diff' && !words.length ? '差異のある商品はありません' : S.revFilter === 'unc' && !words.length ? '数えていない商品はありません' : '見つかりませんでした') + '</div>') +
     '</div></div>';
 }
 
@@ -687,15 +698,19 @@ async function onWorkCode(kind, raw) {
 // ---- ダイアログ ----
 function modalHtml() {
   if (S.modal === 'blankqr') return blankQrHtml();
+  if (S.modal === 'zerounc') return zeroUncHtml();
   const s = S.revStore, rej = S.modal === 'reject';
+  const uncLeft = rej ? 0 : uncountedOf(S.review[s]).length;
   return '<div class="overlay"><div class="dialog" role="dialog" aria-label="確認"><h3>' + esc(s) + (rej ? 'の棚卸を差し戻しますか？' : 'の' + monthShort(S.month) + 'の棚卸を承認しますか？') + '</h3>' +
     '<p class="hint">' + (rej ? 'お店でもう一度数えられるようになります。' : '承認すると、この月の在庫の数が確定します。あとから直すときは差し戻しが必要です。') + '</p>' +
+    (uncLeft ? '<p class="hint" style="color:var(--red)">数えていない商品が ' + uncLeft + '品 あります。このまま承認すると、前の数のまま残ります。</p>' : '') +
     (rej ? '<label class="hint" style="display:flex; flex-direction:column; gap:6px; font-weight:500; color:var(--ink)">差し戻す理由（お店に表示されます）<textarea id="reject-reason" placeholder="例：VETROの棚をもう一度数えてください"></textarea></label>' : '') +
     '<div class="error" id="modal-error"></div><div class="row-flex" style="justify-content:flex-end"><button class="btn" id="btn-modal-cancel">やめる</button><button class="btn ' + (rej ? 'btn-danger' : 'btn-primary') + '" id="btn-modal-ok">' + (rej ? '差し戻す' : '承認する') + '</button></div></div></div>';
 }
 function bindModal() {
   if (!S.modal) return;
   if (S.modal === 'blankqr') { bindBlankQr(); return; }
+  if (S.modal === 'zerounc') { bindZeroUnc(); return; }
   $('btn-modal-cancel').addEventListener('click', () => { S.modal = null; render(); });
   $('btn-modal-ok').addEventListener('click', async (ev) => {
     const btn = ev.currentTarget, rej = S.modal === 'reject', store = S.revStore;
@@ -709,6 +724,33 @@ function bindModal() {
     } catch (e) {
       $('modal-error').textContent = e.message;
       btn.disabled = false; btn.textContent = rej ? '差し戻す' : '承認する';
+    }
+  });
+}
+
+// ---- 数えていない商品をまとめて0にする(11/30〜) ----
+function zeroUncHtml() {
+  const s = S.revStore, unc = uncountedOf(S.review[s]);
+  const total = unc.reduce((n, i) => n + i.currentStock, 0);
+  return '<div class="overlay"><div class="dialog" role="dialog" aria-label="確認"><h3>' + esc(s) + 'の数えていない ' + unc.length + '品を0にしますか？</h3>' +
+    '<p class="hint">今回の棚卸で数えていない商品（今の在庫 合計' + total + '個）を、使い切ったものとして在庫0にします。お店にある商品が入っていないか、一覧で確かめてから押してください。</p>' +
+    '<div class="error" id="modal-error"></div><div class="row-flex" style="justify-content:flex-end"><button class="btn" id="btn-modal-cancel">やめる</button><button class="btn btn-danger" id="btn-modal-ok">0にする</button></div></div></div>';
+}
+function bindZeroUnc() {
+  $('btn-modal-cancel').addEventListener('click', () => { S.modal = null; render(); });
+  $('btn-modal-ok').addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget, store = S.revStore;
+    const codes = uncountedOf(S.review[store]).map((i) => String(i.code));
+    btn.disabled = true; btn.textContent = '処理中…';
+    try {
+      const r = await api('zeroUncountedStocktake', { store, month: S.month, codes });
+      S.modal = null; S.revFilter = 'diff';
+      await loadReview(store, true);
+      flash(store + 'の数えていない ' + r.zeroed + '品を0にしました');
+    } catch (e) {
+      if (isLoginError(e)) { logout(e.message); return; }
+      $('modal-error').textContent = e.message;
+      btn.disabled = false; btn.textContent = '0にする';
     }
   });
 }
@@ -809,6 +851,7 @@ function bindPage() {
   if ($('rev-search')) $('rev-search').addEventListener('input', (e) => { S.revSearch = e.target.value; render(); });
   if ($('btn-approve')) $('btn-approve').addEventListener('click', () => { S.modal = 'approve'; render(); });
   if ($('btn-reject')) $('btn-reject').addEventListener('click', () => { S.modal = 'reject'; render(); });
+  if ($('btn-zero-unc')) $('btn-zero-unc').addEventListener('click', () => { S.modal = 'zerounc'; render(); });
   if ($('btn-csv')) $('btn-csv').addEventListener('click', downloadCsv);
   document.querySelectorAll('[data-del-store]').forEach((b) => b.addEventListener('click', () => { S.delStore = b.dataset.delStore; render(); loadDelivery(S.delStore); }));
   document.querySelectorAll('[data-del-filter]').forEach((b) => b.addEventListener('click', () => { S.delFilter = b.dataset.delFilter; render(); }));

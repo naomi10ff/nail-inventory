@@ -105,6 +105,8 @@ function routeAction_(action, p) {
       return rejectStocktake_(validateToken_(p.token), p);
     case 'getStocktakeStatus':
       return getStocktakeStatusForClient_(validateToken_(p.token), p.store, p.month);
+    case 'zeroUncountedStocktake':
+      return zeroUncountedStocktake_(validateToken_(p.token), p);
     case 'resetStocktakeThisMonth':
       return resetStocktakeThisMonth_(validateToken_(p.token), p);
     case 'getDeliveryPlan':
@@ -688,6 +690,56 @@ function submitStocktakeLocked_(session, p) {
 }
 
 /**
+ * 本社の棚卸の確認で「数えていない商品」をまとめて0にする(2026-11-30〜)。使い切った商品は
+ * お店では数えないので、数えなかった商品は本社がここで0にしてから承認する。
+ * p: { store, month: "yyyy-MM", codes: [...] }。今回の棚卸ですでに数えた商品は0にしない。
+ * 記録の時刻は「その月の最後の棚卸の送信＋1秒」にする(棚卸のあとに入った入荷を消さないため。
+ * 翌月に入ってから押しても、その月の在庫として記録される)。承認済みの月は変えられない。
+ */
+function zeroUncountedStocktake_(session, p) {
+  requireRole_(session, ['hq']);
+  var store = p.store, month = p.month;
+  if (!store || !month) throw new Error('店舗と対象月を指定してください');
+  var codes = (p.codes || []).map(String);
+  if (!codes.length) return { zeroed: 0, skipped: 0 };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('ほかの人が送信中です。少し待ってからもう一度押してください');
+  try {
+    if (getApprovalStatus_(store, month).status === '承認済み') {
+      throw new Error('この月は承認済みです。直すときは先に差し戻してください');
+    }
+    var prevCutoffMs = monthEndCutoff_(previousMonthString_(month)).getTime();
+    var curCutoffMs = monthEndCutoff_(month).getTime();
+    var sheet = getSheet_(SHEET_LOG);
+    var data = sheet.getDataRange().getValues();
+    var counted = {}, lastMs = null;
+    for (var i = 1; i < data.length; i++) {
+      var row = data[i];
+      if (row[1] !== store) continue;
+      var ts = new Date(row[0]).getTime();
+      if (ts < prevCutoffMs || ts >= curCutoffMs) continue;
+      if (row[6] === STOCKTAKE_RESET_TYPE) { counted = {}; continue; }
+      if (row[6] !== '棚卸') continue;
+      counted[String(row[3])] = true;
+      if (lastMs === null || ts > lastMs) lastMs = ts;
+    }
+    if (lastMs === null) throw new Error('この月の棚卸がまだありません');
+    var timestamp = new Date(Math.min(lastMs + 1000, curCutoffMs - 1000));
+    var productMap = getProductMap_(store);
+    var rows = [], skipped = 0;
+    codes.forEach(function (code) {
+      var product = productMap[code];
+      if (!product || counted[code]) { skipped++; return; }
+      rows.push([timestamp, store, session.username || '本社', product.code, product.name, product.brand, '棚卸', 0, '数えていない商品を本社が0に（使い切り）']);
+    });
+    if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+    return { zeroed: rows.length, skipped: skipped };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
  * 「新しく数え直す」を選んだときに、今月すでに記録されている棚卸ログを削除してから
  * 数え直せるようにする。overwriteモードは今回スキャンした商品しか上書きしないため、
  * これをせずに一部の商品だけ数え直すと、スキャンし忘れた商品に古いカウントが
@@ -1108,6 +1160,9 @@ function getStocktakeReview_(session, storeParam, month) {
   // 棚卸は1回の送信で複数商品を記録するが、appendLog_で送信内の全行に同じ時刻を
   // 持たせているため、時刻をキーにまとめれば「1回の送信」単位のイベントに戻せる。
   var stocktakeEventMap = {};
+  // 今回の棚卸で数えた商品(11/30〜)。数えていない商品は前の数のまま残り差異0に見えるため、
+  // 本社の確認画面で「数えていない商品」として分けて出し、まとめて0にできるようにする。
+  var countedMap = {};
   var logSheet = getSheet_(SHEET_LOG);
   var logData = logSheet.getDataRange().getValues();
   var prevCutoffMs = prevCutoff.getTime(), curCutoffMs = curCutoff.getTime();
@@ -1181,6 +1236,7 @@ function getStocktakeReview_(session, storeParam, month) {
         stocktakeEventMap[eventKey] = { timestamp: row[0], staffName: row[2], itemCount: 0 };
       }
       stocktakeEventMap[eventKey].itemCount++;
+      countedMap[code] = true;
     }
   }
 
@@ -1206,7 +1262,8 @@ function getStocktakeReview_(session, storeParam, month) {
       prevStock: prevStock, incoming: incoming, disposal: disposal,
       currentStock: currentStock, diff: currentStock - expected,
       baseStock: baseStock, baseIncoming: baseIncoming, baseDisposal: baseDisposal,
-      baseDiff: currentStock - (baseStock + baseIncoming - baseDisposal)
+      baseDiff: currentStock - (baseStock + baseIncoming - baseDisposal),
+      counted: hasKey_(countedMap, p.code)
     };
   });
 
