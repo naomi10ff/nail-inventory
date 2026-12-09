@@ -132,6 +132,8 @@
   .plan-dot.wait { border: 2px dashed #CBD5E1; box-sizing: border-box; }
   .plan-cnt { font-size: 14px; font-weight: 700; flex-shrink: 0; }
   .plan-note { font-size: 11px; color: var(--sub); }
+  .plan-vendor { display: flex; justify-content: space-between; padding: 7px 14px; background: #F1F5F9; font-size: 13px; font-weight: 800; color: var(--ink); border-top: 1px solid var(--line); }
+  .plan-vendor span:last-child { font-weight: 600; color: var(--sub); }
   .row.plan-pick { background: #EFF6FF; box-shadow: inset 3px 0 0 var(--blue); }
   .reason-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .reason-grid button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13px; cursor: pointer; padding: 6px 8px; }
@@ -1089,25 +1091,32 @@ function renderPlan() {
   if (!S.plan || !S.plan.length) { wrap.innerHTML = ''; return; }
   const months = [...new Set(S.plan.map((l) => l.month))];
   wrap.innerHTML = months.map((m) => {
-    const lines = S.plan.filter((l) => l.month === m).slice().sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1));
+    // 発注先ごとに区切る(TATが先、ほかは出てきた順)。区切りの中は、まだ届いていない商品が上(12/9 賀田さん)
+    const all = S.plan.filter((l) => l.month === m);
+    const vendors = [...new Set(all.map((l) => l.vendor || 'その他'))].sort((a, b) => (a === 'TAT' ? -1 : b === 'TAT' ? 1 : 0));
+    const lines = all.slice().sort((a, b) => (vendors.indexOf(a.vendor || 'その他') - vendors.indexOf(b.vendor || 'その他')) || (a.done === b.done ? 0 : a.done ? 1 : -1));
     const done = lines.filter((l) => l.done).length;
     const pct = Math.round(done / lines.length * 100);
     return '<div class="list" style="margin-top:4px"><div class="plan-head">' +
       '<div style="display:flex; justify-content:space-between; align-items:baseline"><span class="h2" style="font-size:15px">' + monthLabel(m) + 'の発注分・届く予定</span>' +
       '<span style="font-size:14px; color:var(--sub)"><b style="color:var(--blue); font-size:20px">' + done + '</b> / ' + lines.length + '品 届いた</span></div>' +
       '<div class="plan-bar"><div style="width:' + pct + '%"></div></div></div>' +
-      lines.map((l) => {
+      lines.map((l, i) => {
+        const v = l.vendor || 'その他';
+        const vl = lines.filter((x) => (x.vendor || 'その他') === v);
+        const head = (i === 0 || (lines[i - 1].vendor || 'その他') !== v)
+          ? '<div class="plan-vendor"><span>' + esc(v) + '</span><span>' + vl.filter((x) => x.done).length + ' / ' + vl.length + '品</span></div>' : '';
         const dot = l.done
           ? '<div class="plan-dot done"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>'
           : '<div class="plan-dot wait"></div>';
         // 本社が発注表で「棚卸し」✓をつけた新色(ジェル)は「届いた」ではなく、バーコードを読んで登録する(12/9〜)。
         const note = l.reason ? '報告ずみ：' + l.reason.reason
           : (!l.code && l.stocktake ? (l.done ? 'バーコードを読み取って登録' : 'バーコードを読み取って登録（ここをタップするとカメラへ）')
-          : (!l.code ? l.vendor + '・読み取りではなく「届いた」を押す' : ''));
+          : (!l.code ? '読み取りではなく「届いた」を押す' : ''));
         const btn = (!l.done && !l.code && !l.stocktake) ?'<button class="btn btn-ghost btn-small" style="width:auto; padding:0 12px" data-arrive="' + esc(l.key) + '">届いた</button>' : '';
         // 読み取る商品(登録済み・✓の新色)は、行をタップするとカメラへ移って読み取れる(12/9〜)
         const tap = !l.done && (l.code || l.stocktake);
-        return '<div class="row' + (S.pickPlan === l.key ? ' plan-pick' : '') + '"' + (tap ? ' data-scan="' + esc(l.key) + '" role="button" tabindex="0" style="cursor:pointer"' : '') + '>' + dot + '<div class="row-name"><div class="scan-brand">' + esc(l.brand || l.vendor || '') + '</div>' + esc(l.displayName) +
+        return head + '<div class="row' + (S.pickPlan === l.key ? ' plan-pick' : '') + '"' + (tap ? ' data-scan="' + esc(l.key) + '" role="button" tabindex="0" style="cursor:pointer"' : '') + '>' + dot + '<div class="row-name"><div class="scan-brand">' + esc(l.brand || l.vendor || '') + '</div>' + esc(l.displayName) +
           (note ? '<div class="plan-note">' + esc(note) + '</div>' : '') + '</div>' +
           '<span class="plan-cnt" style="color:' + (l.done ? '#059669' : '#B45309') + '">' + l.got + ' / ' + l.qty + '</span>' + btn + '</div>';
       }).join('') + '</div>';
