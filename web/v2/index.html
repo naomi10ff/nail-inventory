@@ -1099,7 +1099,7 @@ function renderPlan() {
           : '<div class="plan-dot wait"></div>';
         // 本社が発注表で「棚卸し」✓をつけた新色(ジェル)は「届いた」ではなく、バーコードを読んで登録する(12/9〜)。
         const note = l.reason ? '報告ずみ：' + l.reason.reason
-          : (!l.code && l.stocktake ? '新しい商品・バーコードを読み取って登録' + (l.done ? '' : '（読むと「発注した商品から選ぶ」が出ます）')
+          : (!l.code && l.stocktake ? (l.done ? 'バーコードを読み取って登録' : 'バーコードを読み取って登録（ここをタップするとカメラへ）')
           : (!l.code ? l.vendor + '・読み取りではなく「届いた」を押す' : ''));
         const btn = (!l.done && !l.code && !l.stocktake) ?'<button class="btn btn-ghost btn-small" style="width:auto; padding:0 12px" data-arrive="' + esc(l.key) + '">届いた</button>' : '';
         // 読み取る商品(登録済み・✓の新色)は、行をタップするとカメラへ移って読み取れる(12/9〜)
@@ -1287,6 +1287,9 @@ async function onIncomingScan(code) {
       }, next, (S.plan || []).filter((l) => l.stocktake && !l.code && !l.done));
       return;
     }
+    // お店にある商品でも、品番がまだなく、TATの発注が届く予定に残っていれば「どの発注の商品か」を選んでもらう(12/9〜)
+    const linkable = !String(p.itemNumber || '').trim() ? (S.plan || []).filter((l) => !l.code && l.itemNumber && !l.done) : [];
+    if (linkable.length) { renderLinkOrder(wrap, p, linkable, next); return; }
     wrap.innerHTML = '<div class="scan-card info"><div class="scan-name">' + productLabel(p) + '</div><div class="hint">記録しています…</div></div>';
     await recordIncomingOne(p);
     showIncomingDone(p, next);
@@ -1296,6 +1299,37 @@ async function onIncomingScan(code) {
   } finally {
     S.busy = false;
   }
+}
+// 品番のない登録済み商品を読んだとき：届く予定のTATの発注から選ぶと、品番がつながって入荷1個。
+// 「発注にない」を選べば、これまでどおり入荷1個だけ記録する。
+function renderLinkOrder(wrap, p, lines, next) {
+  const pre = lines.findIndex((l) => l.key === S.pickPlan);
+  wrap.innerHTML = '<div class="scan-card info">' +
+    '<div><div class="scan-brand">' + esc(p.brand || '') + '</div><div class="scan-name">' + productLabel(p) + '</div>' +
+    '<div class="hint" style="margin-top:6px">この商品は、どの発注の商品ですか？（選ぶと次から自動で✓がつき、発注表にURLも出ます）</div></div>' +
+    '<label class="field">発注した商品<select class="input" id="lnk-plan"><option value="">選んでください</option>' +
+    lines.map((l, i) => '<option value="' + i + '"' + (i === pre ? ' selected' : '') + '>' + esc(l.itemName || l.displayName) + (l.orderDate ? '（' + esc(l.orderDate) + ' 発注）' : '') + '</option>').join('') + '</select></label>' +
+    '<div class="error" id="lnk-error"></div>' +
+    '<button class="btn btn-primary" id="lnk-save">つないで入荷1個</button>' +
+    '<button class="btn btn-ghost" id="lnk-skip">発注にない（そのまま入荷1個）</button></div>';
+  const done = async (product) => {
+    try { await recordIncomingOne(product); showIncomingDone(product, next); } catch (e) { showIncomingError(e, next); }
+  };
+  $('lnk-save').addEventListener('click', async (ev) => {
+    const l = lines[Number($('lnk-plan').value)];
+    if (!l || $('lnk-plan').value === '') { $('lnk-error').textContent = '発注した商品を選んでください'; return; }
+    const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'つないでいます…';
+    try {
+      await api('linkItemNumber', { code: p.code, itemNumber: l.itemNumber });
+      p.itemNumber = l.itemNumber;
+      l.code = String(p.code); l.displayName = (p.name || '') + (p.colorNo ? '（' + p.colorNo + '）' : ''); l.brand = p.brand || l.brand;
+    } catch (e) {
+      if (isLoginError(e)) { toLogin(e.message); return; }
+      $('lnk-error').textContent = e.message; btn.disabled = false; btn.textContent = 'つないで入荷1個'; return;
+    }
+    await done(p);
+  });
+  $('lnk-skip').addEventListener('click', () => done(p));
 }
 function showIncomingDone(p, next) {
   const wrap = $('incoming-card-wrap');

@@ -123,6 +123,8 @@ function routeAction_(action, p) {
       return addOrderLines_(validateToken_(p.token), p);
     case 'renameProduct':
       return renameProduct_(validateToken_(p.token), p);
+    case 'linkItemNumber':
+      return linkItemNumber_(validateToken_(p.token), p);
     default:
       throw new Error('不明なactionです: ' + action);
   }
@@ -345,6 +347,33 @@ function renameProduct_(session, p) {
   sheet.getRange(row, 10).setValue(colorNo);
   getSheet_(SHEET_LOG).appendRow([new Date(), store, recorderName_(session, p), String(before[1]), name, brand, '名前変更', 0, oldLabel + ' → ' + newLabel]);
   return { store: store, code: String(before[1]), name: name, brand: brand, colorNo: colorNo, changed: true };
+}
+
+/**
+ * 入荷登録で、お店にもうある商品(品番なし)を、届く予定のTATの発注とつなぐ(12/9〜)。
+ * 商品マスタの「品番」が空のときだけ入れる(入っている品番は本社で直す)。
+ * つながると、届く予定に自動で✓がつき、アプリから発注したときにTATのURLが自動で入る。
+ */
+function linkItemNumber_(session, p) {
+  requireRole_(session, ['hq', 'store']);
+  var store = session.role === 'hq' ? p.store : session.store;
+  var no = String(p.itemNumber || '').trim().replace(/\.0$/, '');
+  if (!store || !p.code) throw new Error('店舗と商品を指定してください');
+  if (!/^\d{4,7}$/.test(no)) throw new Error('品番が正しくありません');
+  var sheet = getSheet_(SHEET_PRODUCTS);
+  var data = sheet.getDataRange().getValues();
+  var row = -1;
+  for (var i = 1; i < data.length; i++) {
+    if (data[i][0] !== store) continue;
+    var k = String(data[i][10] == null ? '' : data[i][10]).trim().replace(/\.0$/, '');
+    if (k === no && String(data[i][1]) !== String(p.code)) throw new Error('この品番は、ほかの商品（' + data[i][2] + '）につながっています。本社に連絡してください');
+    if (String(data[i][1]) === String(p.code)) row = i + 1;
+  }
+  if (row === -1) throw new Error('商品が見つかりません');
+  var cur = String(data[row - 1][10] == null ? '' : data[row - 1][10]).trim().replace(/\.0$/, '');
+  if (cur && cur !== no) throw new Error('この商品にはもう品番が入っています。本社に連絡してください');
+  sheet.getRange(row, 11).setValue(no);
+  return { store: store, code: String(p.code), itemNumber: no };
 }
 
 /**

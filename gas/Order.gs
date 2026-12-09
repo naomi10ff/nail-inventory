@@ -12,7 +12,7 @@
  */
 
 var ORDER_MEMO_MARK = 'SOFA STOCKから';
-var ORDER_MEMO_NO_NUMBER = 'SOFA STOCKから（品番なし：本社で入れます）';
+var ORDER_MEMO_NO_NUMBER = 'SOFA STOCKから（品番なし：URLを手入力してください）';
 
 function tatUrlFromNumber_(no) {
   return 'https://www.nailtat.com/tatweb/item/' + no.slice(0, 3) + '/ItemDetail.do?id=' + no;
