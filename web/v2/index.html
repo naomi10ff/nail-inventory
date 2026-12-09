@@ -96,6 +96,8 @@
   .scan-card.ng { background: var(--amber-bg); border: 1px solid #FDE68A; }
   .scan-card.info { background: #fff; border: 1px solid var(--line); }
   .scan-card.warn { background: var(--red-bg); border: 1px solid #FECACA; }
+  .scan-card.pick { background: #EFF6FF; border: 2px solid var(--blue); }
+  .pick-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; color: var(--blue); }
   .scan-name { font-size: 16px; font-weight: 700; line-height: 1.4; }
   .scan-brand { font-size: 12px; color: var(--sub); }
   .ok-dot { width: 34px; height: 34px; border-radius: 17px; background: var(--green); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -1052,6 +1054,7 @@ function toIncoming() {
   $('incoming-card-wrap').innerHTML = '';
   S.planTouched = {};
   S.pickPlan = null;
+  S.pendingCode = null;
   renderIncomingList();
   loadPlan();
   startCamera('cam-incoming', onIncomingScan, '「次の商品へ」を押すと読み取ります');
@@ -1123,27 +1126,65 @@ function renderPlan() {
 }
 // 届く予定の行をタップ → カメラの所へ移り、その商品を読む準備をする。
 // 新色(商品リストにない)を読んだときは、「発注した商品から選ぶ」でこの行が選ばれた状態になる。
-function pickPlanToScan(key) {
+// 12/9 賀田さん：お店は「行をタップ→読む」だけ。どの発注の商品かを選ぶ操作はなくし、ひもづけはアプリ(と本社)がする。
+const CAM_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>';
+async function pickPlanToScan(key) {
   const l = (S.plan || []).find((x) => x.key === key);
-  if (!l) return;
-  S.pickPlan = key;
+  if (!l || S.busy) return;
   const wrap = $('incoming-card-wrap');
-  const sel = $('unk-plan');
-  if (sel && wrap.contains(sel)) {
-    // 新色の登録画面が開いているときは、その中でこの商品を選ぶ
-    const opt = Array.from(sel.options).find((o) => o.dataset.key === key);
-    if (opt) { sel.value = opt.value; sel.dispatchEvent(new Event('change')); }
-  } else {
-    const nextBtn = wrap.querySelector('#btn-next');
-    if (nextBtn) nextBtn.click(); // 前の結果が出ていたら、読み取りを再開する
-    if (!S.busy) {
-      if (CAM.paused) pauseCamera(false);
-      wrap.innerHTML = '<div class="scan-card info"><div class="scan-brand">' + esc(l.brand || l.vendor || '') + '</div><div class="scan-name">' + esc(l.displayName) + '</div>' +
-        '<div class="hint">この商品のバーコードを、上の枠に入れてください</div></div>';
-    }
+  // 商品リストにないバーコードを読んだあとに、一覧で新色をタップした → その場で登録して入荷1個
+  if (S.pendingCode && l.stocktake && !l.code) {
+    const code = S.pendingCode;
+    const next = () => { wrap.innerHTML = ''; resumeCameraIgnoring(code); };
+    S.busy = true; S.pendingCode = null;
+    wrap.innerHTML = '<div class="scan-card info"><div class="scan-name">' + esc(l.displayName) + '</div><div class="hint">登録しています…</div></div>';
+    $('cam-incoming').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { const p = await registerForPlan(code, l); await recordIncomingOne(p); showIncomingDone(p, next); }
+    catch (e) { if (isLoginError(e)) { toLogin(e.message); return; } showIncomingError(e, next); }
+    finally { S.busy = false; }
+    return;
   }
+  S.pickPlan = key;
+  S.pendingCode = null;
+  const nextBtn = wrap.querySelector('#btn-next');
+  if (nextBtn) nextBtn.click(); // 前の結果が出ていたら、読み取りを再開する
+  if (CAM.paused) pauseCamera(false);
+  wrap.innerHTML = '<div class="scan-card pick"><div class="pick-title">' + CAM_ICON + 'バーコードを読み取ってください</div>' +
+    '<div><div class="scan-brand">' + esc(l.brand || l.vendor || '') + '</div><div class="scan-name">' + esc(l.displayName) + '</div></div>' +
+    '<div class="hint">この商品のバーコードを、上の枠に入れてください。読むと入荷1個になります</div>' +
+    '<button class="btn btn-ghost btn-small" id="btn-pick-cancel">やめる</button></div>';
+  $('btn-pick-cancel').addEventListener('click', () => { S.pickPlan = null; wrap.innerHTML = ''; renderPlan(); });
   renderPlan();
   $('cam-incoming').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// 発注の品名(例「PREGEL ベースホワイト」)から、ブランドと商品名を分ける(登録済みのブランド名に合わせる)
+function splitBrandName(text) {
+  const full = String(text || '').normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const brands = Array.from(new Set(S.products.map((x) => x.brand).filter(Boolean)));
+  const low = full.toLowerCase();
+  const hit = brands.filter((b) => low.indexOf(String(b).normalize('NFKC').toLowerCase()) === 0)
+    .sort((a, b) => String(b).length - String(a).length)[0];
+  if (hit) return { brand: hit, name: full.slice(String(hit).normalize('NFKC').length).trim() || full };
+  const sp = full.indexOf(' ');
+  return sp > 0 ? { brand: full.slice(0, sp), name: full.slice(sp + 1) } : { brand: 'その他', name: full };
+}
+// 届く予定の新色(✓)として、読んだバーコードを商品リストに登録する。品番も入るので発注表にURLが出る。
+async function registerForPlan(code, l) {
+  const g = splitBrandName(l.itemName || l.displayName);
+  const r = await api('registerProduct', { code: String(code), brand: g.brand, name: g.name, colorNo: '', itemNumber: l.itemNumber || '' });
+  const product = { code: String(r.code), name: r.name, brand: r.brand, colorNo: r.colorNo, itemNumber: l.itemNumber || '' };
+  S.products.push(product);
+  l.code = product.code; l.displayName = r.name; l.brand = r.brand; l.manual = !l.itemNumber;
+  return product;
+}
+// 品番のない登録済み商品を、タップした発注とつなぐ(うまくいかなくても入荷は記録する。残りは本社がつなぐ)
+async function linkForPlan(p, l) {
+  if (String(p.itemNumber || '').trim() || !l.itemNumber || l.code) return;
+  try {
+    await api('linkItemNumber', { code: p.code, itemNumber: l.itemNumber });
+    p.itemNumber = l.itemNumber;
+    l.code = String(p.code); l.displayName = (p.name || '') + (p.colorNo ? '（' + p.colorNo + '）' : ''); l.brand = p.brand || l.brand;
+  } catch (e) { if (isLoginError(e)) throw e; }
 }
 // 読み取った商品を、届く予定に当てはめる(古い発注から順に)。取り消し(−)は新しい方から戻す。
 function planOnScan(code, q) {
@@ -1277,19 +1318,52 @@ async function onIncomingScan(code) {
   pauseCamera(true);
   if (navigator.vibrate) navigator.vibrate(60);
   const wrap = $('incoming-card-wrap');
-  const next = () => { wrap.innerHTML = ''; resumeCameraIgnoring(code); };
+  const next = () => { S.pendingCode = null; wrap.innerHTML = ''; resumeCameraIgnoring(code); };
+  // 一覧でタップした商品(まだ届ききっていないもの)
+  const l = S.pickPlan ? (S.plan || []).find((x) => x.key === S.pickPlan && !x.done) : null;
   try {
     let p = findProduct(code);
     if (!p) { try { p = await api('lookupProduct', { code }); } catch (e) { p = null; } }
     if (!p) {
-      renderUnknown(wrap, code, '登録して入荷1個', async (product) => {
+      // タップした新色なら、そのまま登録して入荷1個(選ぶ操作なし)
+      if (l && !l.code) {
+        wrap.innerHTML = '<div class="scan-card info"><div class="scan-name">' + esc(l.displayName) + '</div><div class="hint">登録しています…</div></div>';
+        p = await registerForPlan(code, l);
+        await recordIncomingOne(p);
+        showIncomingDone(p, next);
+        return;
+      }
+      const waiting = (S.plan || []).filter((x) => x.stocktake && !x.code && !x.done);
+      const toNew = () => renderUnknown(wrap, code, '登録して入荷1個', async (product) => {
         try { await recordIncomingOne(product); showIncomingDone(product, next); } catch (e) { showIncomingError(e, next); }
-      }, next, (S.plan || []).filter((l) => l.stocktake && !l.code && !l.done));
+      }, next);
+      if (!waiting.length) { toNew(); return; }
+      // 届く予定の新色があるときは、一覧でその商品をタップしてもらう(タップするとすぐ登録＋入荷1個)
+      S.pendingCode = String(code);
+      wrap.innerHTML = '<div class="scan-card pick"><div class="pick-title">' + CAM_ICON + '下の一覧から、この商品をタップしてください</div>' +
+        '<div class="hint">読み取ったコード <b style="font-size:17px; letter-spacing:1px">' + esc(code) + '</b>（手元の商品の数字と同じか確かめてください）</div>' +
+        '<button class="btn btn-primary" id="btn-pend-list">届く予定の一覧へ</button>' +
+        '<button class="btn btn-ghost" id="btn-pend-new">一覧にない商品（新しく登録する）</button>' +
+        '<button class="btn btn-ghost btn-small" id="btn-pend-skip">登録しないで次へ</button></div>';
+      $('btn-pend-list').addEventListener('click', () => $('plan-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      $('btn-pend-new').addEventListener('click', () => { S.pendingCode = null; toNew(); });
+      $('btn-pend-skip').addEventListener('click', next);
       return;
     }
-    // お店にある商品でも、品番がまだなく、TATの発注が届く予定に残っていれば「どの発注の商品か」を選んでもらう(12/9〜)
-    const linkable = !String(p.itemNumber || '').trim() ? (S.plan || []).filter((l) => !l.code && l.itemNumber && !l.done) : [];
-    if (linkable.length) { renderLinkOrder(wrap, p, linkable, next); return; }
+    if (l) {
+      // タップした商品とちがうバーコードを読んだとき(となりの商品を読んだなど)
+      if (l.code && String(l.code) !== String(p.code)) {
+        wrap.innerHTML = '<div class="scan-card ng"><div class="scan-name">タップした商品とちがうバーコードです</div>' +
+          '<div class="hint">タップした商品：' + esc(l.displayName) + '<br>読み取った商品：' + productLabel(p) + '</div>' +
+          '<button class="btn btn-ghost" id="btn-mis-retry">読み直す</button>' +
+          '<button class="btn btn-ghost btn-small" id="btn-mis-rec">読み取った商品で入荷1個</button></div>';
+        $('btn-mis-retry').addEventListener('click', () => { wrap.innerHTML = ''; resumeCameraIgnoring(code); pickPlanToScan(l.key); });
+        $('btn-mis-rec').addEventListener('click', async () => { S.pickPlan = null; try { await recordIncomingOne(p); showIncomingDone(p, next); } catch (e) { showIncomingError(e, next); } });
+        return;
+      }
+      // 品番のない登録済み商品なら、タップした発注と自動でつなぐ
+      await linkForPlan(p, l);
+    }
     wrap.innerHTML = '<div class="scan-card info"><div class="scan-name">' + productLabel(p) + '</div><div class="hint">記録しています…</div></div>';
     await recordIncomingOne(p);
     showIncomingDone(p, next);
@@ -1299,37 +1373,6 @@ async function onIncomingScan(code) {
   } finally {
     S.busy = false;
   }
-}
-// 品番のない登録済み商品を読んだとき：届く予定のTATの発注から選ぶと、品番がつながって入荷1個。
-// 「発注にない」を選べば、これまでどおり入荷1個だけ記録する。
-function renderLinkOrder(wrap, p, lines, next) {
-  const pre = lines.findIndex((l) => l.key === S.pickPlan);
-  wrap.innerHTML = '<div class="scan-card info">' +
-    '<div><div class="scan-brand">' + esc(p.brand || '') + '</div><div class="scan-name">' + productLabel(p) + '</div>' +
-    '<div class="hint" style="margin-top:6px">この商品は、どの発注の商品ですか？（選ぶと次から自動で✓がつき、発注表にURLも出ます）</div></div>' +
-    '<label class="field">発注した商品<select class="input" id="lnk-plan"><option value="">選んでください</option>' +
-    lines.map((l, i) => '<option value="' + i + '"' + (i === pre ? ' selected' : '') + '>' + esc(l.itemName || l.displayName) + (l.orderDate ? '（' + esc(l.orderDate) + ' 発注）' : '') + '</option>').join('') + '</select></label>' +
-    '<div class="error" id="lnk-error"></div>' +
-    '<button class="btn btn-primary" id="lnk-save">つないで入荷1個</button>' +
-    '<button class="btn btn-ghost" id="lnk-skip">発注にない（そのまま入荷1個）</button></div>';
-  const done = async (product) => {
-    try { await recordIncomingOne(product); showIncomingDone(product, next); } catch (e) { showIncomingError(e, next); }
-  };
-  $('lnk-save').addEventListener('click', async (ev) => {
-    const l = lines[Number($('lnk-plan').value)];
-    if (!l || $('lnk-plan').value === '') { $('lnk-error').textContent = '発注した商品を選んでください'; return; }
-    const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'つないでいます…';
-    try {
-      await api('linkItemNumber', { code: p.code, itemNumber: l.itemNumber });
-      p.itemNumber = l.itemNumber;
-      l.code = String(p.code); l.displayName = (p.name || '') + (p.colorNo ? '（' + p.colorNo + '）' : ''); l.brand = p.brand || l.brand;
-    } catch (e) {
-      if (isLoginError(e)) { toLogin(e.message); return; }
-      $('lnk-error').textContent = e.message; btn.disabled = false; btn.textContent = 'つないで入荷1個'; return;
-    }
-    await done(p);
-  });
-  $('lnk-skip').addEventListener('click', () => done(p));
 }
 function showIncomingDone(p, next) {
   const wrap = $('incoming-card-wrap');
