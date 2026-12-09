@@ -926,25 +926,33 @@ function showCounted(code, p) {
  * 隣の商品のバーコードを拾っていないか確かめられるよう、読み取った数字を大きく見せる。
  * onRegistered(product) は登録できたあと、onSkip は「登録しないで次へ」で呼ぶ。
  */
-function renderUnknown(wrap, code, saveLabel, onRegistered, onSkip) {
+function renderUnknown(wrap, code, saveLabel, onRegistered, onSkip, planLines) {
   // 本社が前もって作ってお店に渡した「まだ商品につながっていないQRラベル」(QR-…)を読んだときは、
   // その場で商品名を入れてつなぐ(新しい商品として登録する)だけにする(2026-11-04決定：テプラ案はやめ)。
   const preIssued = String(code).indexOf('QR-') === 0;
+  // 入荷登録では、発注表で「棚卸し」✓のまだ届いていない新色を選べるようにする(12/9〜)。
+  // 選ぶとブランド・商品名が入り、TAT品番も商品リストに入るので、届く予定に自動で✓がつく。
+  const plans = planLines || [];
+  const hasPlan = plans.length > 0;
   const brands = Array.from(new Set(S.products.map((x) => x.brand).filter(Boolean)))
     .sort((a, b) => String(a).toLowerCase().localeCompare(String(b).toLowerCase()));
+  const first = hasPlan ? 'plan' : (preIssued ? 'new' : 'link');
   wrap.innerHTML = '<div class="scan-card ng">' +
     '<div><div class="scan-name">' + (preIssued ? 'まだ商品とつながっていないQRラベルです' : '商品リストにないコードです') + '</div>' +
     '<div class="hint" style="margin-top:6px">読み取ったコード</div>' +
     '<div style="font-size:22px; font-weight:700; letter-spacing:1px">' + esc(code) + '</div>' +
     (preIssued ? '<div class="hint">本社から配ったQRラベルです。貼った商品のブランドと名前を入れて登録すると、このQRとつながります</div></div>' : '<div class="hint">手元の商品のバーコードの数字と同じか確かめてください</div></div>') +
-    '<div class="choice-list"' + (preIssued ? ' style="display:none"' : '') + '>' +
-    '<label class="choice"><input type="radio" name="unk" value="link"' + (preIssued ? '' : ' checked') + '><div><div class="choice-title">リストにある商品に付ける</div><div class="choice-text">商品リストにあって、まだバーコードがない商品（QRコードの商品）</div></div></label>' +
-    '<label class="choice"><input type="radio" name="unk" value="new"' + (preIssued ? ' checked' : '') + '><div><div class="choice-title">新しい商品として登録</div><div class="choice-text">商品リストにない商品</div></div></label>' +
+    '<div class="choice-list"' + (preIssued && !hasPlan ? ' style="display:none"' : '') + '>' +
+    (hasPlan ? '<label class="choice"><input type="radio" name="unk" value="plan" checked><div><div class="choice-title">発注した商品から選ぶ</div><div class="choice-text">今月届く予定の新しいジェル（本社が発注した商品）</div></div></label>' : '') +
+    (preIssued ? '' : '<label class="choice"><input type="radio" name="unk" value="link"' + (first === 'link' ? ' checked' : '') + '><div><div class="choice-title">リストにある商品に付ける</div><div class="choice-text">商品リストにあって、まだバーコードがない商品（QRコードの商品）</div></div></label>') +
+    '<label class="choice"><input type="radio" name="unk" value="new"' + (first === 'new' ? ' checked' : '') + '><div><div class="choice-title">新しい商品として登録</div><div class="choice-text">商品リストにない商品</div></div></label>' +
     '</div>' +
+    '<div id="unk-plan-area"' + (first === 'plan' ? '' : ' style="display:none"') + '><label class="field">発注した商品<select class="input" id="unk-plan"><option value="">選んでください</option>' +
+    plans.map((l, i) => '<option value="' + i + '">' + esc(l.itemName || l.displayName) + (l.orderDate ? '（' + esc(l.orderDate) + ' 発注）' : '') + '</option>').join('') + '</select></label></div>' +
     '<label class="field">ブランド<select class="input" id="unk-brand"><option value="">選んでください</option>' +
     brands.map((b) => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join('') + '</select></label>' +
-    '<div id="unk-link-area"' + (preIssued ? ' style="display:none"' : '') + '><label class="field">商品<select class="input" id="unk-product"><option value="">先にブランドを選んでください</option></select></label></div>' +
-    '<div id="unk-new-area" style="display:' + (preIssued ? 'flex' : 'none') + '; flex-direction:column; gap:10px">' +
+    '<div id="unk-link-area"' + (first === 'link' ? '' : ' style="display:none"') + '><label class="field">商品<select class="input" id="unk-product"><option value="">先にブランドを選んでください</option></select></label></div>' +
+    '<div id="unk-new-area" style="display:' + (first === 'link' ? 'none' : 'flex') + '; flex-direction:column; gap:10px">' +
     '<label class="field">新しいブランド名（上のリストにないときだけ）<input class="input" id="unk-brand-new"></label>' +
     '<label class="field">商品名<input class="input" id="unk-name"></label>' +
     '<label class="field">カラー番号（あれば）<input class="input" id="unk-color"></label></div>' +
@@ -967,9 +975,23 @@ function renderUnknown(wrap, code, saveLabel, onRegistered, onSkip) {
     const isLink = mode() === 'link';
     $('unk-link-area').style.display = isLink ? 'block' : 'none';
     $('unk-new-area').style.display = isLink ? 'none' : 'flex';
+    $('unk-plan-area').style.display = mode() === 'plan' ? 'block' : 'none';
     $('unk-error').textContent = '';
   }));
   $('unk-brand').addEventListener('change', fillProducts);
+  // 発注した商品を選んだら、品名の頭にあるブランドを選び、残りを商品名に入れる(お店で直せる)
+  $('unk-plan').addEventListener('change', () => {
+    const l = plans[Number($('unk-plan').value)];
+    if (!l) return;
+    const full = String(l.itemName || l.displayName || '').normalize('NFKC').replace(/\s+/g, ' ').trim();
+    const low = full.toLowerCase();
+    const hit = brands.filter((b) => low.indexOf(String(b).normalize('NFKC').toLowerCase()) === 0)
+      .sort((a, b) => String(b).length - String(a).length)[0];
+    $('unk-brand').value = hit || '';
+    $('unk-brand-new').value = '';
+    $('unk-name').value = hit ? full.slice(String(hit).normalize('NFKC').length).trim() || full : full;
+    $('unk-error').textContent = '';
+  });
 
   $('unk-save').addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
@@ -986,14 +1008,18 @@ function renderUnknown(wrap, code, saveLabel, onRegistered, onSkip) {
         if (target) target.code = String(code);
         product = target || { code: String(code), name: '', brand: $('unk-brand').value };
       } else {
+        const line = mode() === 'plan' ? plans[Number($('unk-plan').value)] : null;
+        if (mode() === 'plan' && !line) { $('unk-error').textContent = '発注した商品を選んでください'; return; }
         const brand = $('unk-brand-new').value.trim() || $('unk-brand').value;
         const name = $('unk-name').value.trim();
         if (!brand) { $('unk-error').textContent = 'ブランドを選ぶか、新しいブランド名を入れてください'; return; }
         if (!name) { $('unk-error').textContent = '商品名を入れてください'; return; }
         btn.disabled = true; btn.textContent = '登録しています…';
-        const r = await api('registerProduct', { code: String(code), brand, name, colorNo: $('unk-color').value.trim() });
+        const r = await api('registerProduct', { code: String(code), brand, name, colorNo: $('unk-color').value.trim(), itemNumber: line ? line.itemNumber || '' : '' });
         product = { code: String(r.code), name: r.name, brand: r.brand, colorNo: r.colorNo };
         S.products.push(product);
+        // 届く予定のその行を、この商品とつなぐ(このあとの入荷1個で✓がつく)
+        if (line) { line.code = product.code; line.displayName = name; line.brand = brand; line.manual = !line.itemNumber; }
       }
     } catch (e) {
       $('unk-error').textContent = e.message;
@@ -1067,8 +1093,11 @@ function renderPlan() {
         const dot = l.done
           ? '<div class="plan-dot done"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>'
           : '<div class="plan-dot wait"></div>';
-        const note = l.reason ? '報告ずみ：' + l.reason.reason : (!l.code ? l.vendor + '・読み取りではなく「届いた」を押す' : '');
-        const btn = (!l.done && !l.code) ? '<button class="btn btn-ghost btn-small" style="width:auto; padding:0 12px" data-arrive="' + esc(l.key) + '">届いた</button>' : '';
+        // 本社が発注表で「棚卸し」✓をつけた新色(ジェル)は「届いた」ではなく、バーコードを読んで登録する(12/9〜)。
+        const note = l.reason ? '報告ずみ：' + l.reason.reason
+          : (!l.code && l.stocktake ? '新しい商品・バーコードを読み取って登録' + (l.done ? '' : '（読むと「発注した商品から選ぶ」が出ます）')
+          : (!l.code ? l.vendor + '・読み取りではなく「届いた」を押す' : ''));
+        const btn = (!l.done && !l.code && !l.stocktake) ?'<button class="btn btn-ghost btn-small" style="width:auto; padding:0 12px" data-arrive="' + esc(l.key) + '">届いた</button>' : '';
         return '<div class="row">' + dot + '<div class="row-name"><div class="scan-brand">' + esc(l.brand || l.vendor || '') + '</div>' + esc(l.displayName) +
           (note ? '<div class="plan-note">' + esc(note) + '</div>' : '') + '</div>' +
           '<span class="plan-cnt" style="color:' + (l.done ? '#059669' : '#B45309') + '">' + l.got + ' / ' + l.qty + '</span>' + btn + '</div>';
@@ -1093,7 +1122,10 @@ function planOnScan(code, q) {
   if (q > 0) {
     const l = mine.find((x) => !x.done);
     if (!l) return;
-    l.got = Math.min(l.qty, l.got + q); l.done = l.got >= l.qty; S.planTouched[l.month] = true;
+    const add = Math.min(q, l.qty - l.got);
+    l.got += add; l.done = l.got >= l.qty; S.planTouched[l.month] = true;
+    // TAT品番のない発注(楽天のジェルなど)は商品マスタとつながらないので、届いた数を報告として残す
+    if (l.manual && add > 0) api('reportDelivery', { items: [{ key: l.key, arrived: add }], staffName: S.staff }).catch(() => {});
   } else {
     const l = mine.slice().reverse().find((x) => x.got > 0);
     if (!l) return;
@@ -1220,7 +1252,7 @@ async function onIncomingScan(code) {
     if (!p) {
       renderUnknown(wrap, code, '登録して入荷1個', async (product) => {
         try { await recordIncomingOne(product); showIncomingDone(product, next); } catch (e) { showIncomingError(e, next); }
-      }, next);
+      }, next, (S.plan || []).filter((l) => l.stocktake && !l.code && !l.done));
       return;
     }
     wrap.innerHTML = '<div class="scan-card info"><div class="scan-name">' + productLabel(p) + '</div><div class="hint">記録しています…</div></div>';

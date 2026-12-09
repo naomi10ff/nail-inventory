@@ -5,7 +5,9 @@
  * 「発注済み」「欠品・入荷待ち」にした行を「届く予定」として扱う。
  * - TATの商品は、発注表のTAT品番(URLの ?id=)と商品マスタの「品番」で棚卸しの商品とつなぐ。
  * - 届いた数は、取引ログの「入荷」から数える(発注日以降・古い発注から順に割り当てる)。
- * - 棚卸しの商品とつながらない行(楽天・Amazon・新しい商品など)は、お店が「届いた」を押して記録する。
+ * - 棚卸しの商品とつながらない行(楽天・Amazon・パーツ・備品など)は、お店が「届いた」を押して記録する。
+ * - O列「棚卸し」に本社が✓をつけた行(ジェル・12/9〜)で、まだ商品リストにない新色は、お店がバーコードを
+ *   読んで「発注した商品から選ぶ」で登録する(品番が商品マスタに入り、以後は読み取りで✓がつく)。
  * - 足りない商品の理由(欠品・入荷待ち／数がちがう／別の商品が届いた／破損していた／その他)と
  *   追記は、シート「入荷の報告」に1行ずつ残す(同じ行の報告は新しいものが有効)。
  * 発注表そのものは読むだけで、書きかえない。
@@ -57,7 +59,8 @@ function readOrderLines_(store) {
   if (!sheet) return [];
   var last = sheet.getLastRow();
   if (last < DELIVERY_FIRST_ROW) return [];
-  var values = sheet.getRange(DELIVERY_FIRST_ROW, 1, last - DELIVERY_FIRST_ROW + 1, 14).getValues();
+  // O列「棚卸し」(12/9〜)：本社がジェルだけ✓。✓の新商品はお店がバーコードを読んで登録する。
+  var values = sheet.getRange(DELIVERY_FIRST_ROW, 1, last - DELIVERY_FIRST_ROW + 1, 15).getValues();
   var lines = [], seen = {};
   values.forEach(function (r, i) {
     var state = String(r[13] || '').trim();
@@ -82,6 +85,7 @@ function readOrderLines_(store) {
       itemName: name,
       itemNumber: r[8] === '' || r[8] == null ? '' : String(r[8]).replace(/\.0$/, ''),
       stocktakeName: String(r[9] || ''),
+      stocktake: r[14] === true || String(r[14]).toUpperCase() === 'TRUE',
       state: state
     });
   });
