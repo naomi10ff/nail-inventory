@@ -130,6 +130,7 @@
   .plan-dot.wait { border: 2px dashed #CBD5E1; box-sizing: border-box; }
   .plan-cnt { font-size: 14px; font-weight: 700; flex-shrink: 0; }
   .plan-note { font-size: 11px; color: var(--sub); }
+  .row.plan-pick { background: #EFF6FF; box-shadow: inset 3px 0 0 var(--blue); }
   .reason-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .reason-grid button { min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13px; cursor: pointer; padding: 6px 8px; }
   .reason-grid button.on { border: 2px solid var(--blue); background: var(--blue-bg); color: var(--blue-dark); font-weight: 700; }
@@ -948,7 +949,7 @@ function renderUnknown(wrap, code, saveLabel, onRegistered, onSkip, planLines) {
     '<label class="choice"><input type="radio" name="unk" value="new"' + (first === 'new' ? ' checked' : '') + '><div><div class="choice-title">新しい商品として登録</div><div class="choice-text">商品リストにない商品</div></div></label>' +
     '</div>' +
     '<div id="unk-plan-area"' + (first === 'plan' ? '' : ' style="display:none"') + '><label class="field">発注した商品<select class="input" id="unk-plan"><option value="">選んでください</option>' +
-    plans.map((l, i) => '<option value="' + i + '">' + esc(l.itemName || l.displayName) + (l.orderDate ? '（' + esc(l.orderDate) + ' 発注）' : '') + '</option>').join('') + '</select></label></div>' +
+    plans.map((l, i) => '<option value="' + i + '" data-key="' + esc(l.key) + '"' + (l.key === S.pickPlan ? ' selected' : '') + '>' + esc(l.itemName || l.displayName) + (l.orderDate ? '（' + esc(l.orderDate) + ' 発注）' : '') + '</option>').join('') + '</select></label></div>' +
     '<label class="field">ブランド<select class="input" id="unk-brand"><option value="">選んでください</option>' +
     brands.map((b) => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join('') + '</select></label>' +
     '<div id="unk-link-area"' + (first === 'link' ? '' : ' style="display:none"') + '><label class="field">商品<select class="input" id="unk-product"><option value="">先にブランドを選んでください</option></select></label></div>' +
@@ -992,6 +993,8 @@ function renderUnknown(wrap, code, saveLabel, onRegistered, onSkip, planLines) {
     $('unk-name').value = hit ? full.slice(String(hit).normalize('NFKC').length).trim() || full : full;
     $('unk-error').textContent = '';
   });
+  // 一覧でタップしてから読んだときは、その商品が選ばれた状態で始める
+  if (hasPlan && $('unk-plan').value !== '') $('unk-plan').dispatchEvent(new Event('change'));
 
   $('unk-save').addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
@@ -1048,6 +1051,7 @@ function toIncoming() {
   loadProducts();
   $('incoming-card-wrap').innerHTML = '';
   S.planTouched = {};
+  S.pickPlan = null;
   renderIncomingList();
   loadPlan();
   startCamera('cam-incoming', onIncomingScan, '「次の商品へ」を押すと読み取ります');
@@ -1098,11 +1102,14 @@ function renderPlan() {
           : (!l.code && l.stocktake ? '新しい商品・バーコードを読み取って登録' + (l.done ? '' : '（読むと「発注した商品から選ぶ」が出ます）')
           : (!l.code ? l.vendor + '・読み取りではなく「届いた」を押す' : ''));
         const btn = (!l.done && !l.code && !l.stocktake) ?'<button class="btn btn-ghost btn-small" style="width:auto; padding:0 12px" data-arrive="' + esc(l.key) + '">届いた</button>' : '';
-        return '<div class="row">' + dot + '<div class="row-name"><div class="scan-brand">' + esc(l.brand || l.vendor || '') + '</div>' + esc(l.displayName) +
+        // 読み取る商品(登録済み・✓の新色)は、行をタップするとカメラへ移って読み取れる(12/9〜)
+        const tap = !l.done && (l.code || l.stocktake);
+        return '<div class="row' + (S.pickPlan === l.key ? ' plan-pick' : '') + '"' + (tap ? ' data-scan="' + esc(l.key) + '" role="button" tabindex="0" style="cursor:pointer"' : '') + '>' + dot + '<div class="row-name"><div class="scan-brand">' + esc(l.brand || l.vendor || '') + '</div>' + esc(l.displayName) +
           (note ? '<div class="plan-note">' + esc(note) + '</div>' : '') + '</div>' +
           '<span class="plan-cnt" style="color:' + (l.done ? '#059669' : '#B45309') + '">' + l.got + ' / ' + l.qty + '</span>' + btn + '</div>';
       }).join('') + '</div>';
   }).join('');
+  wrap.querySelectorAll('[data-scan]').forEach((row) => row.addEventListener('click', () => pickPlanToScan(row.dataset.scan)));
   wrap.querySelectorAll('button[data-arrive]').forEach((b) => b.addEventListener('click', async () => {
     const l = S.plan.find((x) => x.key === b.dataset.arrive); if (!l || S.busy) return;
     if (!confirm('「' + l.displayName + '」が' + (l.qty - l.got) + '個届いたことを記録しますか？')) return;
@@ -1113,6 +1120,30 @@ function renderPlan() {
     } catch (e) { alert('記録できませんでした：' + e.message); }
     finally { S.busy = false; renderPlan(); }
   }));
+}
+// 届く予定の行をタップ → カメラの所へ移り、その商品を読む準備をする。
+// 新色(商品リストにない)を読んだときは、「発注した商品から選ぶ」でこの行が選ばれた状態になる。
+function pickPlanToScan(key) {
+  const l = (S.plan || []).find((x) => x.key === key);
+  if (!l) return;
+  S.pickPlan = key;
+  const wrap = $('incoming-card-wrap');
+  const sel = $('unk-plan');
+  if (sel && wrap.contains(sel)) {
+    // 新色の登録画面が開いているときは、その中でこの商品を選ぶ
+    const opt = Array.from(sel.options).find((o) => o.dataset.key === key);
+    if (opt) { sel.value = opt.value; sel.dispatchEvent(new Event('change')); }
+  } else {
+    const nextBtn = wrap.querySelector('#btn-next');
+    if (nextBtn) nextBtn.click(); // 前の結果が出ていたら、読み取りを再開する
+    if (!S.busy) {
+      if (CAM.paused) pauseCamera(false);
+      wrap.innerHTML = '<div class="scan-card info"><div class="scan-brand">' + esc(l.brand || l.vendor || '') + '</div><div class="scan-name">' + esc(l.displayName) + '</div>' +
+        '<div class="hint">この商品のバーコードを、上の枠に入れてください</div></div>';
+    }
+  }
+  renderPlan();
+  $('cam-incoming').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 // 読み取った商品を、届く予定に当てはめる(古い発注から順に)。取り消し(−)は新しい方から戻す。
 function planOnScan(code, q) {
@@ -1224,6 +1255,7 @@ function renderIncomingList() {
 async function recordIncomingOne(product, quantity) {
   const q = quantity || 1;
   await api('recordIncoming', { code: product.code, quantity: q, staffName: S.staff, memo: q < 0 ? '入荷の取り消し' : '' });
+  if (q > 0) S.pickPlan = null; // タップで選んだ商品は、記録できたら選択をはずす
   const key = String(product.code);
   if (!S.incoming[key]) S.incoming[key] = { name: (product.name || '') + (product.colorNo ? '（' + product.colorNo + '）' : ''), brand: product.brand, count: 0, product };
   S.incoming[key].count += q;
