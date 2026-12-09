@@ -41,7 +41,9 @@ function deliveryDate_(v) {
 
 /** 7日締め：1〜7日に入力した分はその月、8日以降は次の月の発注。 */
 function deliveryOrderMonth_(inputDate, orderDate) {
-  var d = inputDate || orderDate;
+  // 入力日があれば「前の月8日〜その月7日」の決まりで。入力日がない行は、本社の発注日の月にする(12/8発注→12月。12/9 木津で1月に出ていたため)
+  if (!inputDate && orderDate) return Utilities.formatDate(new Date(orderDate.getFullYear(), orderDate.getMonth(), 1), 'Asia/Tokyo', 'yyyy-MM');
+  var d = inputDate;
   if (!d) return '';
   var y = d.getFullYear(), m = d.getMonth() + (d.getDate() <= 7 ? 0 : 1);
   return Utilities.formatDate(new Date(y, m, 1), 'Asia/Tokyo', 'yyyy-MM');
