@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>SOFA STOCK 手順書</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+@page { size: 182mm 257mm; margin: 0; }
+/* B5でラミネート（11/19）：A4のレイアウトを86.5%に縮める */
+.page { zoom: 0.865; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; }
+body { font-family: 'Noto Sans JP', 'Yu Gothic', 'Meiryo', sans-serif; color: #3A2B22; font-size: 10.5pt; line-height: 1.55; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; padding: 11mm 13mm 12mm; display: flex; flex-direction: column; gap: 4mm; page-break-after: always; overflow: hidden; position: relative; background: #FAF6F0; }
+.page:last-child { page-break-after: auto; }
+.maru { font-family: 'Zen Maru Gothic', 'Noto Sans JP', 'Yu Gothic', sans-serif; }
+h1 { font-size: 26pt; line-height: 1.2; }
+h2 { font-size: 15pt; display: flex; align-items: center; gap: 3mm; }
+h2 .no { background: #3A2B22; color: #FAF6F0; border-radius: 50%; width: 9mm; height: 9mm; display: inline-flex; align-items: center; justify-content: center; font-size: 12pt; flex: none; }
+h2 .when { margin-left: auto; font-size: 9.5pt; font-weight: 700; background: #E3EBFB; color: #2F5BD3; border-radius: 99px; padding: .5mm 4mm; font-family: 'Noto Sans JP', sans-serif; }
+h3 { font-size: 11.5pt; }
+.sub { color: #5A4A3F; }
+.small { font-size: 9pt; color: #5A4A3F; }
+.card { background: #FFFDF9; border: 1px solid #E6DCCF; border-radius: 4mm; padding: 3.5mm 5mm; }
+.row { display: flex; gap: 4mm; }
+.col { display: flex; flex-direction: column; gap: 2mm; }
+.pill { display: inline-block; font-size: 8.5pt; font-weight: 700; color: #fff; padding: 0.3mm 3mm; border-radius: 99px; }
+.shop { background: #2F5BD3; } .hq { background: #6B4A35; }
+.blue { color: #2F5BD3; } .red { color: #A8432F; } .brown { color: #6B4A35; }
+.ok { background: #E3EBFB; border-radius: 4mm; padding: 2.5mm 5mm; display: flex; gap: 3mm; align-items: center; }
+.warn { background: #F8E3DC; border-radius: 4mm; padding: 2.5mm 5mm; display: flex; gap: 3mm; align-items: center; }
+.mark { font-weight: 700; font-size: 13pt; flex: none; }
+.foot { position: absolute; bottom: 5mm; left: 13mm; right: 13mm; display: flex; justify-content: space-between; font-size: 8pt; color: #8A7565; }
+.dark { background: #3A2B22; color: #FAF6F0; }
+/* 手順の行 */
+.steps { display: flex; flex-direction: column; gap: 2mm; }
+.st { display: flex; gap: 3mm; align-items: flex-start; background: #FFFDF9; border: 1px solid #E6DCCF; border-radius: 3mm; padding: 2.2mm 4mm; }
+.st .n { flex: none; width: 7mm; height: 7mm; border-radius: 50%; background: #2F5BD3; color: #fff; font-weight: 700; font-size: 10pt; display: flex; align-items: center; justify-content: center; margin-top: .3mm; }
+.st p { flex: 1; }
+.btn { display: inline-block; border: 1.5px solid #2F5BD3; color: #2F5BD3; background: #fff; border-radius: 2mm; padding: 0 2mm; font-weight: 700; font-size: 9.5pt; line-height: 1.5; white-space: nowrap; }
+/* 目次・月の流れ */
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 4mm; }
+.toc div { display: flex; gap: 2.5mm; align-items: center; background: #FFFDF9; border: 1px solid #E6DCCF; border-radius: 3mm; padding: 2mm 3.5mm; }
+.toc b.n { width: 7mm; height: 7mm; border-radius: 50%; background: #3A2B22; color: #FAF6F0; display: flex; align-items: center; justify-content: center; flex: none; font-size: 10pt; }
+.toc span.p { margin-left: auto; font-size: 8.5pt; color: #8A7565; }
+table.cal { width: 100%; border-collapse: collapse; background: #FFFDF9; font-size: 10pt; }
+table.cal th, table.cal td { border: 1px solid #E6DCCF; padding: 2mm 3mm; vertical-align: middle; }
+table.cal th { background: #F2EBE1; text-align: left; }
+table.cal td.w { width: 34mm; font-weight: 700; }
+table.cal td.who { width: 20mm; text-align: center; }
+/* QR・ログイン */
+.qrc { width: 62mm; flex: none; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2mm; padding: 5mm; }
+.qrw { width: 26mm; height: 26mm; } .qrw img, .qrw canvas { width: 26mm !important; height: 26mm !important; }
+.lg { display: flex; align-items: flex-end; gap: 4mm; background: #FAF6F0; border-radius: 2mm; padding: 1.5mm 4mm; }
+.lg .lab { font-size: 8.5pt; color: #8A7565; width: 18mm; flex: none; }
+.lg b { font-size: 14pt; font-family: Consolas, monospace; letter-spacing: .06em; line-height: 1.2; }
+.lg .pw { flex: 1; height: 7mm; border-bottom: 1.2px solid #3A2B22; }
+.url { font-size: 5.6pt; color: #8A7565; font-family: Consolas, monospace; white-space: nowrap; }
+.fld { background: #FAF6F0; border-radius: 3mm; padding: 2.5mm 4mm; }
+.fld .lab { font-size: 9pt; color: #8A7565; }
+.fld .blank { height: 11mm; border-bottom: 1.2px solid #3A2B22; }
+/* 発注表の画面 */
+.shotrow { display: flex; gap: 5mm; align-items: flex-start; }
+.shot { flex-shrink: 0; position: relative; width: 480px; height: 202px; overflow: hidden; border: 1px solid #CBD5E1; border-radius: 6px; background: #fff; }
+.shot img { position: absolute; left: 0; top: -55px; width: 480px; }
+.rbox, .gbox { position: absolute; border: 3px solid #DC2626; border-radius: 4px; }
+.gbox { border-color: #D97706; }
+.rbox.in { left: 17px; top: 46px; width: 448px; height: 134px; }
+.rbox.tab { left: 50px; top: 185px; width: 38px; height: 14px; }
+.gbox.site { left: 44px; top: 21px; width: 226px; height: 15px; }
+.tag { position: absolute; white-space: nowrap; font-size: 9pt; font-weight: 700; color: #fff; border-radius: 4px; padding: 1px 8px; }
+.tag.red { background: #DC2626; right: -3px; top: -21px; }
+.tag.red.low { left: 44px; right: auto; top: -4px; }
+.tag.gold { background: #D97706; left: 232px; top: -3px; }
+.cap { font-size: 10pt; line-height: 1.7; }
+.cap b { color: #2F5BD3; }
+/* スマホの絵 */
+.phones { display: flex; align-items: flex-start; gap: 2mm; justify-content: space-between; }
+.pcap { font-size: 9pt; font-weight: 700; color: #6B4A35; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.pcap .pn { display: inline-flex; width: 6mm; height: 6mm; border-radius: 50%; background: #2F5BD3; color: #fff; align-items: center; justify-content: center; font-size: 9pt; margin-bottom: .5mm; }
+.parrow { color: #C9B8A6; font-size: 16pt; align-self: center; }
+.phone { width: 52mm; margin-top: 1.5mm; border: 5px solid #2b2b2b; border-radius: 20px; background: #F5F7FB; padding: 7px 7px 9px; text-align: left; color: #1F2937; font-weight: 400; }
+.phone.sm { width: 40mm; min-height: 0; }
+.phone.xs { width: 44mm; min-height: 36mm; }
+.ptop { font-size: 9.5pt; font-weight: 700; padding: 1px 3px 5px; border-bottom: 1px solid #E5E7EB; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: baseline; }
+.ptop small { font-size: 6.5pt; color: #6B7280; font-weight: 400; }
+.pcard { background: #fff; border-radius: 7px; padding: 5px 6px; margin-bottom: 5px; font-size: 7.5pt; }
+.prow2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 7.5pt; }
+.prow2 em { font-style: normal; color: #2563EB; font-size: 11pt; font-weight: 700; }
+.pbar { height: 4px; background: #E5E7EB; border-radius: 3px; margin-top: 3px; overflow: hidden; }
+.pbar div { height: 4px; background: #2563EB; }
+.plist { background: #fff; border-radius: 7px; }
+.pitem { display: flex; align-items: center; gap: 5px; padding: 4px 6px; border-top: 1px solid #F1F5F9; font-size: 7.5pt; }
+.pitem:first-child { border-top: none; }
+.pitem div { flex: 1; line-height: 1.2; }
+.pitem small { display: block; font-size: 6pt; color: #6B7280; }
+.pitem i { width: 14px; height: 14px; border-radius: 7px; font-style: normal; font-size: 7.5pt; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pitem i.ok2 { background: #ECFDF5; color: #059669; font-weight: 700; }
+.pitem i.wait { border: 1.5px dashed #CBD5E1; }
+.okc { color: #059669; font-weight: 700; } .ng { color: #B45309; font-weight: 700; }
+.pnote { font-size: 6.5pt; color: #6B7280; margin-top: 4px; text-align: center; }
+.pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 4px; }
+.pgrid span { border: 1px solid #E5E7EB; border-radius: 5px; font-size: 6.5pt; text-align: center; padding: 2px 1px; background: #fff; }
+.pgrid span.on { border: 1.5px solid #2563EB; background: #EFF6FF; color: #1E40AF; font-weight: 700; }
+.pmemo { border: 1px solid #CBD5E1; border-radius: 5px; font-size: 6pt; color: #9CA3AF; padding: 3px 5px; margin-top: 4px; }
+.pbtn { background: #2563EB; color: #fff; text-align: center; font-size: 7.5pt; font-weight: 700; border-radius: 6px; padding: 5px; margin-top: 4px; }
+.pbtn.ghost { background: #fff; color: #2563EB; border: 1px solid #93C5FD; }
+.hit { outline: 2.5px solid #DC2626; outline-offset: 1px; }
+.parr { border: 2px solid #DC2626; background: #fff; border-radius: 5px; font-size: 7pt; padding: 0 4px; }
+.parr.off { border: 1px solid #CBD5E1; }
+.dlg { background: #fff; border-radius: 7px; box-shadow: 0 2px 8px rgba(0,0,0,.2); padding: 7px; font-size: 7.5pt; margin-top: 10px; }
+.dbtn { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.dbtn b { border: 2px solid #DC2626; border-radius: 4px; padding: 0 8px; color: #2563EB; }
+.menu { background: #fff; border-radius: 7px; }
+.menu div { display: flex; justify-content: space-between; padding: 5px 7px; border-top: 1px solid #F1F5F9; font-size: 7.5pt; }
+.menu div:first-child { border-top: none; }
+.menu div.off { color: #B0B7C3; }
+.menu div.hit { outline-offset: -2px; border-radius: 5px; font-weight: 700; }
+.phello { display:flex; align-items:center; gap:4px; margin-bottom:5px; }
+.phello div { flex:1; line-height:1.2; } .phello small { display:block; font-size:5.5pt; color:#6B7280; } .phello b { font-size:8pt; }
+.phello span { font-size:5.5pt; border:1px solid #93C5FD; color:#2563EB; border-radius:4px; padding:1px 3px; white-space:nowrap; }
+.pst { background:#fff; border-radius:6px; padding:4px 5px; margin-bottom:4px; font-size:6.5pt; }
+.pst .bd { background:#FEF3C7; color:#92400E; border-radius:3px; padding:0 3px; font-size:5.5pt; margin-left:3px; }
+.pst .pbtn { margin-top:3px; padding:3px; font-size:6.5pt; }
+.ptiles { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
+.ptiles span { background:#fff; border-radius:5px; padding:3px 4px; font-size:6.5pt; font-weight:700; line-height:1.25; }
+.ptiles span small { display:block; font-weight:400; font-size:5pt; color:#6B7280; }
+.ptiles span.w { grid-column:span 2; } .ptiles span.off { color:#B0B7C3; }
+.pstaff div { display:flex; align-items:center; gap:4px; background:#fff; border-radius:5px; padding:4px 5px; margin-bottom:3px; font-size:7pt; }
+.pstaff i { width:9px; height:9px; border-radius:5px; border:1.5px solid #CBD5E1; flex:none; }
+.pstaff div.on { outline:2px solid #DC2626; } .pstaff div.on i { border:3px solid #2563EB; }
+.cam { height: 16mm; background: #2b2f36; border-radius: 6px; position: relative; margin-bottom: 5px; }
+.cam::before { content: ""; position: absolute; left: 30%; top: 18%; width: 40%; height: 64%; border: 2px solid #60A5FA; border-radius: 4px; }
+.cam span { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 9mm; height: 9mm; background: repeating-linear-gradient(90deg,#fff 0 2px,#2b2f36 2px 4px); opacity: .85; }
+.stats { display: flex; gap: 4px; margin-bottom: 5px; }
+.stats div { flex: 1; background: #fff; border-radius: 6px; text-align: center; font-size: 6pt; color: #6B7280; padding: 3px; }
+.stats b { display: block; font-size: 11pt; color: #1F2937; }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0; }
+.stepper span { width: 16px; height: 16px; border-radius: 8px; border: 1px solid #CBD5E1; display: flex; align-items: center; justify-content: center; font-size: 8pt; background: #fff; }
+.stepper b { font-size: 12pt; }
+.seg { display: flex; background: #E5E7EB; border-radius: 6px; padding: 2px; margin-bottom: 5px; font-size: 6.5pt; }
+.seg span { flex: 1; text-align: center; padding: 2px; border-radius: 5px; }
+.seg span.on { background: #fff; font-weight: 700; }
+.chk { display: flex; gap: 4px; align-items: flex-start; background: #fff; border-radius: 6px; padding: 5px; font-size: 6.5pt; line-height: 1.3; }
+.chk i { width: 11px; height: 11px; border-radius: 3px; background: #2563EB; color: #fff; font-style: normal; font-size: 7pt; display: flex; align-items: center; justify-content: center; flex: none; }
+.kp-lead { background: #3A2B22; color: #FAF6F0; border-radius: 4mm; padding: 5mm 7mm; font-size: 11.5pt; }
+.kp-lead b { font-size: 13.5pt; display: block; margin-bottom: 1mm; }
+.pt { display: flex; gap: 5mm; align-items: center; background: #FFFDF9; border: 1px solid #E6DCCF; border-radius: 4mm; padding: 8mm 6mm; }
+.pt svg { width: 50mm; height: 38mm; flex: none; }
+.pt .n { display: inline-flex; width: 8mm; height: 8mm; border-radius: 50%; background: #2F5BD3; color: #fff; font-weight: 700; align-items: center; justify-content: center; margin-right: 2mm; font-size: 11pt; }
+.pt h2 { font-size: 16.5pt; display: flex; align-items: center; margin-bottom: 1.5mm; }
+.pt ul { padding-left: 4.5mm; }
+.pt li { margin-bottom: 1.2mm; font-size: 11.5pt; }
+.pt li b { color: #2F5BD3; }
+</style>
+</head>
+<body>
+
+<!-- ===== 1ページ目：表紙・はじめかた・1か月の流れ ===== -->
+<section class="page">
+  <div class="row" style="align-items:center;gap:6mm">
+    <div class="col" style="flex:1;gap:1.5mm">
+      <p class="blue" style="font-weight:700;font-size:11pt">お店で保管　｜　店舗管理用</p>
+      <h1 class="maru">SOFA STOCK 手順書<span style="font-size:.42em;letter-spacing:.08em;margin-left:4mm;font-weight:400">ソファストック</span></h1>
+      <p class="sub">在庫 ・ 発注 ・ 入荷 ・ 廃棄 ・ 棚卸 を、お店でやる順番にまとめました</p>
+      <p><span class="pill" style="background:#3A2B22;font-size:10pt;padding:.5mm 4mm"><span class="shopname"></span> 専用</span>　<span class="small">2026年11月版　／　NAIL SOFA 本社</span></p>
+    </div>
+    <svg width="30mm" height="30mm" viewBox="60 110 580 560" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="330" cy="380" r="270" fill="#F2EBE1"/>
+      <rect x="440" y="130" width="70" height="160" rx="14" fill="#3A2B22"/>
+      <rect x="428" y="282" width="94" height="34" rx="6" fill="#6B4A35"/>
+      <rect x="385" y="310" width="180" height="230" rx="44" fill="#D98C9A"/>
+      <rect x="430" y="385" width="100" height="100" rx="10" fill="#FAF6F0"/>
+      <rect x="440" y="395" width="26" height="26" fill="#3A2B22"/><rect x="494" y="395" width="26" height="26" fill="#3A2B22"/><rect x="440" y="449" width="26" height="26" fill="#3A2B22"/>
+      <rect x="80" y="160" width="250" height="470" rx="40" fill="#3A2B22"/>
+      <rect x="98" y="190" width="214" height="410" rx="26" fill="#FBFBF8"/>
+      <rect x="160" y="300" width="90" height="90" rx="6" fill="#E3EBFB"/>
+      <rect x="168" y="308" width="22" height="22" fill="#3A2B22"/><rect x="220" y="308" width="22" height="22" fill="#3A2B22"/><rect x="168" y="360" width="22" height="22" fill="#3A2B22"/>
+      <path d="M135 290 v-30 h30 M245 260 h30 v30 M275 400 v30 h-30 M165 430 h-30 v-30" stroke="#2F5BD3" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <circle cx="205" cy="520" r="38" fill="#2F5BD3"/>
+      <path d="M188 520 l12 12 l22 -24" stroke="#FBFBF8" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <h2 class="maru"><span class="no">0</span>はじめかた</h2>
+  <div class="row" style="align-items:flex-start;gap:4mm">
+    <div class="col" style="flex:1;gap:2mm">
+      <div class="steps">
+        <div class="st"><span class="n">1</span><p>下のQRを、スマホのカメラで読む → 出てきたリンクをタップ</p></div>
+        <div class="st"><span class="n">2</span><p>下の<b>ユーザー名とパスワード</b>でログイン（パスワードは本社からお伝えしたものを手書きで記入）</p></div>
+        <div class="st"><span class="n">3</span><p><b>自分の名前を選択して</b>「次へ」→ ホームのボタンから、使う機能を選ぶ</p></div>
+      </div>
+      <div class="card row" style="align-items:center;gap:5mm;padding:3mm 4mm">
+        <div style="text-align:center;flex:none"><div class="qrw"></div><p class="small" style="font-size:7.5pt">カメラで読み取り</p></div>
+        <div class="col" style="flex:1;gap:1.5mm">
+          <p class="maru" style="font-weight:700;font-size:12pt"><span class="shopname"></span>のログイン情報</p>
+          <div class="lg"><span class="lab">ユーザー名</span><b class="uname"></b></div>
+          <div class="lg"><span class="lab">パスワード</span><span class="pw"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="phones" style="flex:none;gap:1.5mm;align-items:flex-start">
+      <div class="pcap">名前を選ぶ
+        <div class="phone xs" style="min-height:0;width:33mm">
+          <div class="ptop" style="font-size:7.5pt">だれが使いますか？</div>
+          <div class="pstaff"><div><i></i>○○ ○○</div><div class="on"><i></i>○○ ○○</div><div><i></i>○○ ○○</div></div>
+          <div class="pbtn">次へ</div>
+        </div></div>
+      <div class="pcap">ホーム
+        <div class="phone xs" style="min-height:0;width:38mm">
+        <div class="ptop">ホーム<small></small></div>
+        <div class="phello"><div><small>○○店</small><b>○○ ○○さん</b></div><span>担当を変える</span></div>
+        <div class="pst">今月の棚卸<span class="bd">未実施</span><div class="pbtn">棚卸をする</div></div>
+        <div class="ptiles">
+          <span>入荷登録<small>届いた商品を読む</small></span>
+          <span>在庫を調べる<small>商品を読んで数を見る</small></span>
+          <span class="off">破棄登録 🔒<small>今は本社だけ</small></span>
+          <span>在庫の一覧<small>お店の在庫を全部見る</small></span>
+          <span class="w">発注<small>ほしい商品を読んで、発注表に入れる</small></span>
+        </div>
+        </div></div>
+    </div>
+  </div>
+  <p class="small">※QRコードとバーコードがある場合はQRコードを優先</p>
+
+  <h2 class="maru">1か月の流れ</h2>
+  <table class="cal">
+    <tr><th>いつ</th><th>やること</th><th style="text-align:center">だれが</th></tr>
+    <tr><td class="w">8日〜7日</td><td>ほしい商品を<b>発注表に書く</b>、または<b>アプリから発注</b>（〆切は<b class="red">毎月7日</b>）　→ 手順2・3</td><td class="who"><span class="pill shop">お店</span></td></tr>
+    <tr><td class="w">10日ごろ</td><td>発注表をもとに発注</td><td class="who"><span class="pill hq">本社</span></td></tr>
+    <tr><td class="w">届いた日</td><td>ジェルは<b>読みとって入荷登録</b>、パーツ・備品は<b>「届いた」</b>を押す　→ 手順4・5</td><td class="who"><span class="pill shop">お店</span></td></tr>
+    <tr><td class="w">使い切ったとき</td><td><b>廃棄リスト</b>に書く（処分はお店で）　→ 手順6</td><td class="who"><span class="pill shop">お店</span></td></tr>
+    <tr><td class="w">月末</td><td>廃棄リストの<b>写真を本社へ</b>（記録として残します。棚卸には数えません）</td><td class="who"><span class="pill shop">お店</span></td></tr>
+    <tr><td class="w">棚卸の日</td><td>お店の商品を<b>ぜんぶ数えて送る</b>　→ 手順7・8</td><td class="who"><span class="pill shop">お店</span></td></tr>
+    <tr><td class="w">棚卸のあと</td><td>確認して承認。気になる商品はお店に確認の連絡 → お返事をお願いします</td><td class="who"><span class="pill hq">本社</span></td></tr>
+  </table>
+  <div class="foot"><span>SOFA STOCK 手順書（店舗管理用）</span><span>1 / 5</span></div>
+</section>
+
+<!-- ===== 2ページ目：在庫・発注表・アプリから発注 ===== -->
+<section class="page" style="gap:3mm">
+  <h2 class="maru"><span class="no">1</span>在庫を調べる<span class="when">いつでも</span></h2>
+  <div class="row">
+    <div class="card" style="flex:1;padding:2.5mm 4mm"><h3>1つの商品を調べる</h3><p class="small"><span class="btn">在庫を調べる</span> → 読みとると今の在庫の数が出ます</p></div>
+    <div class="card" style="flex:1;padding:2.5mm 4mm"><h3>お店の在庫を一覧で見る</h3><p class="small"><span class="btn">在庫の一覧</span> → 「在庫なしだけ」にもしぼれます</p></div>
+  </div>
+
+  <h2 class="maru" style="margin-top:1mm"><span class="no">2</span>発注表に書く<span class="when">〆切 毎月7日</span></h2>
+  <div class="steps">
+    <div class="st"><span class="n">1</span><div style="flex:1"><p>お店の発注表を開く</p><p class="small">ファイル名：<b class="blue">新・発注表2026/11/19よりこちら（<span class="ordershop"></span>）</b></p></div></div>
+    <div class="st"><span class="n">2</span><div style="flex:1"><p>下のタブで<b>今月のタブ</b>を選び、<b class="red">赤い枠の中（青い列）</b>に書く</p>
+      <div class="shotrow" style="margin-top:2mm">
+        <div class="shot">
+          <img src="発注表_画面.png" alt="発注表の画面">
+          <div class="rbox in"><span class="tag red">ここに書く</span></div>
+          <div class="rbox tab"><span class="tag red low">このタブ</span></div>
+          <div class="gbox site"><span class="tag gold">サイトが開けます</span></div>
+        </div>
+        <div class="cap"><b>▼の列は選ぶだけ。</b><br>URLは貼るだけ。<br><br>右側の<b style="color:#6B7280">灰色</b>・<b style="color:#6B4A35">ベージュ</b>の列は本社が使うので、さわらなくてOKです。</div>
+      </div>
+    </div></div>
+    <div class="st"><span class="n">3</span><p>7日までに書き終えたら完了。<b>10日ごろ本社が発注</b>します。書いた商品は、入荷登録の画面に「届く予定」として出てきます</p></div>
+  </div>
+
+  <h2 class="maru" style="margin-top:1mm"><span class="no">3</span>アプリから発注する<span class="when">〆切 毎月7日</span></h2>
+  <div class="warn" style="padding:2mm 5mm"><span class="mark red">！</span><p><b>アプリから発注できるのは、お店にある（登録済みの）ジェル商品だけ</b>です。新しい商品・備品は、発注表に書いてください（手順2）。</p></div>
+  <div class="steps">
+    <div class="st"><span class="n">1</span><p>ホームの <span class="btn">発注</span> を押す</p></div>
+    <div class="st"><span class="n">2</span><p>ほしい商品を読みとり、<b>発注する数</b>を「−」「＋」で決めて <span class="btn">リストに入れる</span>（ほしい商品の数だけくり返す）</p></div>
+    <div class="st"><span class="n">3</span><p>最後に <span class="btn">発注表に送る</span> → 確認が出たら「OK」。お店の発注表にまとめて入ります</p></div>
+  </div>
+  <div class="ok" style="padding:2mm 5mm"><span class="mark blue">✓</span><p style="font-size:9.5pt">今月もう入っている商品は「◯個に書きかえる」か「そのまま」を選べます。品番がない商品の<b>URLは本社で入れます</b></p></div>
+  <div class="foot"><span>SOFA STOCK 手順書（店舗管理用）</span><span>2 / 5</span></div>
+</section>
+
+<section class="page" style="gap:6mm">
+  <h2 class="maru"><span class="no">4</span>ジェルが届いたら、入荷登録<span class="when">届いた日</span></h2>
+  <div class="row" style="align-items:flex-start;gap:4mm">
+    <div class="steps" style="flex:1">
+      <div class="st"><span class="n">1</span><p>ホームの <span class="btn">入荷登録</span> を押す</p></div>
+      <div class="st"><span class="n">2</span><p><span class="btn">届いた商品を読む</span> で、商品を<b>1つずつ</b>読みとる</p></div>
+      <div class="st"><span class="n">3</span><p>読むと、届く予定の商品に<b>自動で✓</b>がつく</p></div>
+      <div class="st"><span class="n">★</span><p><b>新しい色</b>は「商品リストにないコードです」と出る → <span class="btn">発注した商品から選ぶ</span> で商品を選んで <span class="btn">登録して入荷1個</span></p></div>
+      <div class="st"><span class="n">4</span><p>足りない商品は、<b>理由を選んで</b> <span class="btn">本社に報告して終わる</span></p></div>
+    </div>
+    <div class="phones" style="flex:none;gap:2mm">
+      <div class="pcap">✓がつきます
+        <div class="phone" style="width:48mm">
+          <div class="ptop">入荷登録<small>西大寺宝来店</small></div>
+          <div class="pcard"><div class="prow2"><b>12月の発注分・届く予定</b><span><em>2</em> / 3品</span></div><div class="pbar"><div style="width:66%"></div></div></div>
+          <div class="plist">
+            <div class="pitem"><i class="wait"></i><div><small>T-GEL</small>D204 ボルドー</div><span class="ng">0 / 1</span></div>
+            <div class="pitem"><i class="ok2">✓</i><div><small>enoi</small>mg164</div><span class="okc">1 / 1</span></div>
+            <div class="pitem"><i class="ok2">✓</i><div><small>T-GEL</small>D016 ホワイト</div><span class="okc">2 / 2</span></div>
+          </div>
+        </div></div>
+      <div class="parrow">→</div>
+      <div class="pcap">理由を選んで報告
+        <div class="phone" style="width:44mm">
+          <div class="ptop">届いていない商品</div>
+          <div class="pcard"><div class="prow2"><b>D204 ボルドー</b><span class="ng">0 / 1個</span></div>
+            <div class="pgrid"><span class="on">欠品・入荷待ち</span><span>数がちがう</span><span>別の商品が届いた</span><span>破損していた</span><span>その他</span></div>
+            <div class="pmemo">追記（欠品・入荷待ちは不要）</div>
+          </div>
+          <div class="pbtn">本社に報告して終わる</div>
+        </div></div>
+    </div>
+  </div>
+
+  <h2 class="maru"><span class="no">5</span>パーツ・備品が届いたら「届いた」<span class="when">届いた日</span></h2>
+  <div class="row" style="align-items:flex-start;gap:4mm">
+    <div class="steps" style="flex:1">
+      <div class="st"><span class="n">1</span><p><span class="btn">入荷登録</span> の一覧で、届いたパーツ・パウダー・備品（楽天・Amazon・アスクルなど）の <span class="btn" style="border-color:#DC2626;color:#3A2B22">届いた</span> を押す（<b>読みとりは不要</b>）</p></div>
+      <div class="st"><span class="n">2</span><p>確認が出たら <b>OK</b> → ✓がついたら完了</p></div>
+      <p class="small">足りないときは、手順4と同じく理由を選びます</p>
+    </div>
+    <div class="phones" style="flex:none;gap:2mm">
+      <div class="pcap">「届いた」を押す
+        <div class="phone xs">
+          <div class="ptop">入荷登録</div>
+          <div class="plist">
+            <div class="pitem"><i class="wait"></i><div><small>楽天</small>タオル</div><b class="parr">届いた</b></div>
+            <div class="pitem"><i class="wait"></i><div><small>アスクル</small>電池</div><b class="parr off">届いた</b></div>
+          </div>
+        </div></div>
+      <div class="parrow">→</div>
+      <div class="pcap">「OK」
+        <div class="phone xs">
+          <div class="ptop">入荷登録</div>
+          <div class="dlg"><div>「タオル」が2個届いたことを記録しますか？</div><div class="dbtn"><span>キャンセル</span><b>OK</b></div></div>
+        </div></div>
+    </div>
+  </div>
+
+  <h2 class="maru"><span class="no">6</span>使い切ったら、廃棄リスト<span class="when">月末に写真</span></h2>
+  <div class="steps">
+    <div class="st"><span class="n">1</span><p>使い切った商品は紙の<b>「廃棄リスト」</b>に書き（処分はお店で）、<b>月末</b>に写真を本社へ（月1回）。<b>使い切った商品は棚卸で数えません</b><br><span class="small">書くこと：日付・ブランド・商品名・個数・空容器回収・担当者</span></p></div>
+  </div>
+  <div class="foot"><span>SOFA STOCK 手順書（店舗管理用）</span><span>3 / 5</span></div>
+  <h2 class="maru" style="margin-top:1mm">読みとりで、こんなときは</h2>
+  <div class="row" style="gap:3mm">
+      <div class="card" style="flex:1;padding:3mm 4mm"><h3>コードが読めない</h3><p class="small"><span class="btn">コードを手で入れる</span> から、コードの数字を入れる</p></div>
+      <div class="card" style="flex:1;padding:3mm 4mm"><h3>QRラベルがはがれた・ない</h3><p class="small">商材の写真を本社へ報告してください。<b>本社がQRコードを再発行</b>します</p></div>
+  </div>
+  <div class="dark" style="border-radius:4mm;padding:3.5mm 6mm;text-align:center;font-weight:700;margin-top:auto">わからないことは、いつでも本社にお問い合わせください</div>
+</section>
+
+<!-- ===== 6ページ目：棚卸 ===== -->
+<section class="page" style="gap:2mm">
+  <h2 class="maru"><span class="no">7</span>棚卸<span class="when">月に1回</span></h2>
+  <div class="phones">
+    <div class="pcap"><span class="pn">1</span>「棚卸をする」を押す
+      <div class="phone sm">
+        <div class="ptop">ホーム<small></small></div>
+        <div class="phello"><div><small>○○店</small><b>○○ ○○さん</b></div><span>担当を変える</span></div>
+        <div class="pst">今月の棚卸<span class="bd">未実施</span><div class="pbtn hit">棚卸をする</div></div>
+        <div class="ptiles">
+          <span>入荷登録<small>届いた商品を読む</small></span>
+          <span>在庫を調べる<small>商品を読んで数を見る</small></span>
+          <span class="off">破棄登録 🔒<small>今は本社だけ</small></span>
+          <span>在庫の一覧<small>お店の在庫を全部見る</small></span>
+          <span class="w">発注<small>ほしい商品を読んで、発注表に入れる</small></span>
+        </div>
+      </div></div>
+    <div class="parrow">→</div>
+    <div class="pcap"><span class="pn">2</span>1個ずつ読みとる
+      <div class="phone sm">
+        <div class="ptop">棚卸<small>○○さん</small></div>
+        <div class="cam"><span></span></div>
+        <div class="pcard"><small style="color:#6B7280">T-GEL</small><br><b>D016 ホワイト</b>
+          <div class="stepper"><span>−</span><b>3</b><span style="opacity:.3">＋</span></div>
+        </div>
+        <div class="stats"><div>数えた品目<b>48</b></div><div>合計の個数<b>112</b></div></div>
+        <div class="pbtn hit">数え終わった → 確認へ</div>
+      </div></div>
+    <div class="parrow">→</div>
+    <div class="pcap"><span class="pn">3</span>確認して送る
+      <div class="phone sm">
+        <div class="ptop">棚卸<small>○○さん</small></div>
+        <div class="seg"><span class="on">数えた 48</span><span>数えていない 3</span></div>
+        <div class="plist" style="margin-bottom:5px">
+          <div class="pitem"><div><small>T-GEL</small>D016 ホワイト</div><span>3</span></div>
+          <div class="pitem"><div><small>enoi</small>mg164</div><span>2</span></div>
+        </div>
+        <div class="pbtn hit">本社へ送信する</div>
+      </div></div>
+  </div>
+
+  <div class="steps">
+    <div class="st"><span class="n">1</span><p>ホームの <span class="btn">棚卸をする</span> → <span class="btn">カメラを起動して始める</span></p></div>
+    <div class="st"><span class="n">2</span><p>棚ごとに順番に、商品を<b>1個ずつ</b>読みとる（読むたびに1個ずつ増えます。まちがえたら「−」で取り消し）</p></div>
+    <div class="st"><span class="n">3</span><p>ぜんぶ読んだら <span class="btn">数え終わった → 確認へ</span></p></div>
+    <div class="st"><span class="n">4</span><p>「数えていない」に残った商品を確かめる。お店にある商品が残っていたら数えてから <span class="btn">本社へ送信する</span></p></div>
+  </div>
+  <div class="row">
+    <div class="ok" style="flex:1"><span class="mark blue">✓</span><p style="font-size:9.5pt"><b>使い切った商品は数えません。</b>2人以上で数えても大丈夫（ほかの人が数えた商品はそのまま残ります）</p></div>
+    <div class="warn" style="flex:1"><span class="mark red">！</span><p style="font-size:9.5pt">在庫は<b>数えた数に置きかわります</b>。別の場所に置いた商品も忘れずに</p></div>
+  </div>
+  <h2 class="maru">棚卸で、こんなときは</h2>
+  <div class="row" style="align-items:stretch;gap:3mm">
+    <div class="card row" style="flex:1.15;align-items:center;gap:3mm;padding:3mm 4mm">
+      <div class="phone xs" style="flex:none;min-height:0;margin-top:0;width:34mm">
+        <div class="ptop">棚卸<small>○○さん</small></div>
+        <div class="pcard" style="border:1.5px solid #F59E0B"><b style="color:#B45309">商品リストにないコードです</b><div style="color:#6B7280;font-size:6pt">読み取ったコード</div><b>4901234567890</b></div>
+        <div class="pgrid" style="grid-template-columns:1fr;margin:0 0 4px"><span>リストにある商品に付ける</span><span class="on">新しい商品として登録</span></div>
+        <div class="pmemo" style="margin-top:0">ブランド　選んでください ▼</div>
+        <div class="pbtn hit">登録して数える</div>
+        <div class="pbtn ghost">登録しないで次へ</div>
+      </div>
+      <div class="col" style="flex:1;gap:1.5mm">
+        <h3>「商品リストにないコードです」と出た</h3>
+        <p class="small">① <b>「新しい商品として登録」</b>を選ぶ<br>② ブランド・商品名（カラー番号）を入れる<br>③ <span class="btn">登録して数える</span><br><br>わからないときは <b>「登録しないで次へ」</b></p>
+      </div>
+    </div>
+    <div class="col" style="flex:1;gap:2.5mm">
+      <div class="card" style="padding:2.5mm 4mm"><h3>棚卸の途中でやめた</h3><p class="small">ホームの <span class="btn">棚卸の続きをする</span> → <span class="btn">続きから数える</span></p></div>
+    </div>
+  </div>
+  <div class="foot"><span>SOFA STOCK 手順書（店舗管理用）</span><span>4 / 5</span></div>
+</section>
+
+<!-- ===== 5ページ目：棚卸のポイント（11/25追加）===== -->
+<section class="page" style="gap:6mm">
+  <h2 class="maru"><span class="no">8</span>棚卸のポイント<span class="when">数える前に</span></h2>
+  <div class="kp-lead"><b>毎月、お店にある商品をすべて数えましょう。</b>毎月そろえて数えると、在庫が正しくわかり、よく使う商品も見えてきます。発注もしやすくなります。</div>
+  <!-- 1 まとめる -->
+  <div class="pt">
+    <svg viewBox="0 0 160 120" aria-hidden="true">
+      <rect x="4" y="70" width="34" height="26" rx="4" fill="#E6DCCF"/><rect x="12" y="52" width="9" height="20" rx="3" fill="#C9A98F"/><rect x="24" y="56" width="9" height="16" rx="3" fill="#B7C8F0"/>
+      <rect x="4" y="18" width="28" height="22" rx="4" fill="#E6DCCF"/><rect x="11" y="4" width="8" height="16" rx="3" fill="#C9A98F"/>
+      <path d="M44 34 L70 54" stroke="#2F5BD3" stroke-width="4" stroke-linecap="round"/><path d="M44 82 L70 66" stroke="#2F5BD3" stroke-width="4" stroke-linecap="round"/>
+      <path d="M64 46 L72 56 L60 58" fill="none" stroke="#2F5BD3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M62 62 L72 64 L66 74" fill="none" stroke="#2F5BD3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="82" y="40" width="72" height="56" rx="6" fill="#FFFDF9" stroke="#6B4A35" stroke-width="3"/>
+      <rect x="90" y="56" width="10" height="32" rx="3" fill="#C9A98F"/><rect x="104" y="60" width="10" height="28" rx="3" fill="#C9A98F"/><rect x="118" y="56" width="10" height="32" rx="3" fill="#B7C8F0"/><rect x="132" y="62" width="14" height="26" rx="3" fill="#B7C8F0"/>
+      <rect x="100" y="30" width="36" height="14" rx="7" fill="#2F5BD3"/><text x="118" y="40.5" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">定位置</text>
+    </svg>
+    <div>
+      <h2 class="maru"><span class="n">1</span>置き場所を決めておく</h2>
+      <ul>
+        <li>使っている商品は棚、<b>ストック・詰め替え用はストック置き場</b>へ</li>
+        <li>施術台やワゴンに出した商品も、戻す場所を決めておく</li>
+        <li>数えるときは<b>棚とストック置き場の両方</b>を見ます</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 2 すべて数える -->
+  <div class="pt">
+    <svg viewBox="0 0 160 120" aria-hidden="true">
+      <rect x="8" y="10" width="78" height="100" rx="5" fill="#FFFDF9" stroke="#6B4A35" stroke-width="3"/>
+      <line x1="8" y1="42" x2="86" y2="42" stroke="#6B4A35" stroke-width="3"/><line x1="8" y1="76" x2="86" y2="76" stroke="#6B4A35" stroke-width="3"/>
+      <rect x="16" y="22" width="8" height="18" rx="2" fill="#C9A98F"/><rect x="28" y="24" width="8" height="16" rx="2" fill="#B7C8F0"/><rect x="40" y="22" width="8" height="18" rx="2" fill="#C9A98F"/>
+      <rect x="16" y="56" width="8" height="18" rx="2" fill="#B7C8F0"/><rect x="28" y="58" width="8" height="16" rx="2" fill="#C9A98F"/>
+      <rect x="16" y="86" width="30" height="20" rx="3" fill="#E6DCCF"/>
+      <circle cx="68" cy="28" r="7" fill="#2F5BD3"/><path d="M64.5 28 l2.5 2.5 l4.5 -5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="68" cy="62" r="7" fill="#2F5BD3"/><path d="M64.5 62 l2.5 2.5 l4.5 -5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="68" cy="94" r="7" fill="#2F5BD3"/><path d="M64.5 94 l2.5 2.5 l4.5 -5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <rect x="104" y="22" width="44" height="78" rx="8" fill="#3A2B22"/><rect x="108" y="30" width="36" height="58" rx="3" fill="#FFFDF9"/>
+      <rect x="114" y="40" width="24" height="24" fill="none" stroke="#2F5BD3" stroke-width="2.5"/><line x1="112" y1="52" x2="140" y2="52" stroke="#DC2626" stroke-width="2"/>
+      <rect x="114" y="70" width="24" height="10" rx="5" fill="#2F5BD3"/>
+    </svg>
+    <div>
+      <h2 class="maru"><span class="n">2</span>お店にある商品をすべて数える</h2>
+      <ul>
+        <li>数えるのは<b>ジェル・オイルなどの商材</b>（ファイルなどの道具・消耗品は数えません）</li>
+        <li><b>詰め替え用の黒い容器</b>は数えず、<b>下にある本体</b>を数えます</li>
+        <li><b>棚・引き出し・ストック置き場・施術台</b>まで、ひと通り見てから送信</li>
+        <li>2人以上なら、はじめる前に<b>「どの棚をだれが数えるか」</b>を決める</li>
+        <li class="only-ikoma"><b>生駒店：ダイソーで買ったジェルは数えません</b></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3 送る前に確認 -->
+  <div class="pt">
+    <svg viewBox="0 0 160 120" aria-hidden="true">
+      <rect x="40" y="6" width="80" height="108" rx="10" fill="#3A2B22"/><rect x="46" y="16" width="68" height="88" rx="4" fill="#FFFDF9"/>
+      <rect x="52" y="24" width="56" height="12" rx="6" fill="#E3EBFB"/><rect x="52" y="24" width="30" height="12" rx="6" fill="#2F5BD3"/>
+      <text x="67" y="33" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">数えた</text><text x="95" y="33" text-anchor="middle" font-size="7" font-weight="700" fill="#2F5BD3">まだ</text>
+      <rect x="52" y="42" width="56" height="9" rx="2" fill="#F2EBE1"/><rect x="52" y="54" width="56" height="9" rx="2" fill="#F2EBE1"/>
+      <rect x="52" y="70" width="8" height="8" rx="1.5" fill="#2F5BD3"/><path d="M53.5 74 l2 2 l3.5 -4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <rect x="63" y="71" width="45" height="6" rx="2" fill="#E6DCCF"/>
+      <rect x="52" y="86" width="56" height="12" rx="6" fill="#2F5BD3"/><text x="80" y="94.5" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">本社へ送信</text>
+      <circle cx="128" cy="34" r="16" fill="#FAF6F0" stroke="#2F5BD3" stroke-width="3"/><line x1="139" y1="45" x2="150" y2="56" stroke="#2F5BD3" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h2 class="maru"><span class="n">3</span>送る前に「まだ数えていない」を見る</h2>
+      <ul>
+        <li>最後の画面の<b>「数えていない」に残った商品</b>を確かめる</li>
+        <li>お店にある商品が残っていたら、数えてから送信</li>
+        <li>使い切った商品は数えなくて大丈夫です（本社が0にします）</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>SOFA STOCK 手順書（店舗管理用）</span><span>5 / 5</span></div>
+</section>
+
+
+<script src="qrcode_lib.js"></script>
+<script>
+// 3店舗分：6ページをお店ごとに複製（店舗名・ユーザー名を入れる、パスワードは手書き）
+var STORES = [['生駒店','store1','生駒店'],['西大寺宝来店','store2','宝来店'],['木津店','store3','木津店']];
+// ?common で全店共通版（店舗名・ユーザー名なし。ユーザー名・パスワードは空欄）
+var COMMON = location.search.indexOf('common') >= 0;
+if (COMMON) STORES = [['全店共通','','○○店']];
+// ?kizu ?horai ?ikoma で1店舗だけ（新人さんへのお渡し用）
+if (location.search.indexOf('kizu') >= 0) STORES = [STORES[2]];
+if (location.search.indexOf('horai') >= 0) STORES = [STORES[1]];
+if (location.search.indexOf('ikoma') >= 0) STORES = [STORES[0]];
+var tpl = Array.prototype.slice.call(document.querySelectorAll('section.page'));
+tpl.forEach(function(s){ s.remove(); });
+var tail = document.querySelector('script');
+STORES.forEach(function(st){
+  tpl.forEach(function(s){
+    var c = s.cloneNode(true);
+    if (COMMON) {
+      c.querySelectorAll('.pill .shopname').forEach(function(e){ e.parentNode.textContent = '全店共通'; });
+      c.querySelectorAll('p.maru .shopname').forEach(function(e){ e.textContent = 'お店'; e.className = ''; });
+      c.querySelectorAll('.st p').forEach(function(e){ if (e.textContent.indexOf('下のユーザー名') === 0) e.innerHTML = '<b>お店のユーザー名とパスワード</b>でログイン（今までと同じです）'; });
+      c.querySelectorAll('.uname').forEach(function(e){ var b = document.createElement('span'); b.className = 'pw'; e.replaceWith(b); });
+      c.querySelectorAll('.qrw').forEach(function(e){ e.parentNode.remove(); });
+      c.querySelectorAll('.st p').forEach(function(e){ if (e.textContent.indexOf('下のQRを') === 0) e.innerHTML = 'スマホでSOFA STOCKを開く<br><span class="small" style="font-family:Consolas,monospace">https://naomi10ff.github.io/nail-inventory/web/v2/</span>'; });
+    }
+    if (!COMMON && st[0] !== '生駒店') c.querySelectorAll('.only-ikoma').forEach(function(e){ e.remove(); });
+    c.querySelectorAll('.shopname').forEach(function(e){ e.textContent = st[0]; });
+    c.querySelectorAll('.uname').forEach(function(e){ e.textContent = st[1]; });
+    c.querySelectorAll('.ordershop').forEach(function(e){ e.textContent = st[2]; });
+    var f = c.querySelector('.foot span'); if (f) f.textContent = 'SOFA STOCK 手順書（' + st[0] + '）';
+    c.querySelectorAll('.phone small').forEach(function(e){ if (e.textContent === '○○店' && !COMMON) e.textContent = st[0]; });
+    document.body.insertBefore(c, tail);
+    var q = c.querySelector('.qrw');
+    if (q) new QRCode(q,{text:"https://naomi10ff.github.io/nail-inventory/web/v2/",width:600,height:600,correctLevel:QRCode.CorrectLevel.M});
+  });
+});
+</script>
+</body>
+</html>
