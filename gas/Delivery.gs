@@ -135,11 +135,20 @@ function buildDeliveryLines_(store) {
   var numMap = itemNumberMap_(store);
   var reports = deliveryReportsByKey_(store);
 
+  // 商品名はURLから自動で(12/11 賀田さん：お店の「品名」が「既存色」や空でも正しい名前が出るように)
+  var urlNames = urlProductNames_(lines.filter(function (l) {
+    return !(l.itemNumber && numMap[l.itemNumber]);
+  }).map(function (l) { return l.url; }));
+
   lines.forEach(function (l) {
     var p = l.itemNumber ? numMap[l.itemNumber] : null;
+    var u = urlNames[l.url] || null;
+    l.memoName = l.itemName; // お店が書いた品名はメモとして残す
+    if (!p && u && u.name) l.itemName = (u.brand ? u.brand + ' ' : '') + u.name;
     l.code = p ? p.code : '';
-    l.displayName = p ? (p.name + (p.colorNo ? '（' + p.colorNo + '）' : '')) : (l.itemName || l.stocktakeName || '（品名なし）');
-    l.brand = p ? (p.brand || '') : '';
+    l.displayName = p ? (p.name + (p.colorNo ? '（' + p.colorNo + '）' : ''))
+      : (u && u.name ? u.name : (l.itemName || l.stocktakeName || '（品名なし）'));
+    l.brand = p ? (p.brand || '') : (u && u.brand ? u.brand : '');
     l.got = 0;
   });
 
@@ -267,4 +276,101 @@ function getDeliveryOverview_(session, p) {
     all = all.concat(mine);
   });
   return { month: month, months: monthList, stores: stores, lines: all };
+}
+
+/**
+ * 商品のURL → 正しい商品名 {brand, name}(12/11〜)。
+ * - TAT：ページのタイトル「TAT - ブランド - 商品名」から(文字コードはShift_JIS)
+ * - アスクル・楽天など：ページのタイトルから、サイト名などのうしろの部分を外す
+ * - 19store：ページのタイトル。読めないときはURLの文字(bellaforma_f293 → BELLAFORMA F293)
+ * 一度読んだ名前はスクリプトのプロパティに残し、次からはページを開かない(速さのため)。
+ * 読めなかったURLは6時間だけ覚えておき、そのあともう一度試す。
+ */
+function urlProductNames_(urls) {
+  var out = {}, need = [];
+  var props = PropertiesService.getScriptProperties();
+  var cache = CacheService.getScriptCache();
+  var uniq = {};
+  (urls || []).forEach(function (u) { if (/^https?:\/\//i.test(u)) uniq[u] = true; });
+  Object.keys(uniq).forEach(function (u) {
+    var k = 'URLNAME_' + urlNameKey_(u);
+    var saved = props.getProperty(k);
+    if (saved) { try { out[u] = JSON.parse(saved); return; } catch (e) {} }
+    if (cache.get(k)) return; // 少し前に読めなかった
+    need.push(u);
+  });
+  // 1回に読むのは30件まで(画面が遅くならないように。残りは次に開いたとき)
+  need = need.slice(0, 30);
+  if (!need.length) return out;
+  var res;
+  try {
+    res = UrlFetchApp.fetchAll(need.map(function (u) {
+      return { url: u, muteHttpExceptions: true, followRedirects: true,
+        headers: { 'User-Agent': 'Mozilla/5.0' } };
+    }));
+  } catch (e) { return out; }
+  need.forEach(function (u, i) {
+    var k = 'URLNAME_' + urlNameKey_(u);
+    var r = null;
+    try { r = parseUrlProductName_(u, res[i]); } catch (e) { r = null; }
+    if (!r || !r.name) r = slugProductName_(u);
+    if (r && r.name) {
+      out[u] = r;
+      try { props.setProperty(k, JSON.stringify(r)); } catch (e) {}
+    } else {
+      cache.put(k, '1', 21600);
+    }
+  });
+  return out;
+}
+
+function urlNameKey_(u) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, u, Utilities.Charset.UTF_8)).replace(/=+$/, '');
+}
+
+function parseUrlProductName_(u, resp) {
+  if (!resp || resp.getResponseCode() !== 200) return null;
+  var blob = resp.getBlob();
+  var head = String(resp.getHeaders()['Content-Type'] || resp.getHeaders()['content-type'] || '');
+  var cs = (head.match(/charset=([\w-]+)/i) || [])[1];
+  if (!cs) {
+    var ascii = blob.getDataAsString('ISO-8859-1').slice(0, 3000);
+    cs = (ascii.match(/charset=["']?([\w-]+)/i) || [])[1] || 'UTF-8';
+  }
+  if (/nailtat\.com/i.test(u)) cs = 'Shift_JIS';
+  var html = blob.getDataAsString(cs);
+  var m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  if (!m) return null;
+  var t = m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+  if (/nailtat\.com/i.test(u)) {
+    var p = t.split(/\s+-\s+/);
+    if (p.length >= 3 && /^TAT$/i.test(p[0])) return { brand: p[1].trim(), name: p.slice(2).join(' - ').trim() };
+    return null; // ログイン画面などはTATの商品名ではない
+  }
+  if (/askul\.co\.jp/i.test(u)) {
+    t = t.replace(/\s*通販\s*-\s*アスクル[\s\S]*$/, '').replace(/^アスクル[\s　]+/, '').trim();
+    return t ? { brand: '', name: t } : null;
+  }
+  // 19store・楽天など：「 – サイト名」「 | サイト名」「：サイト名」を外す
+  t = t.replace(/\s+[–\-|｜]\s+[^–\-|｜]*$/, '').replace(/^【楽天市場】/, '').replace(/：[^：]*$/, '').trim();
+  if (!t || /ログイン|login|access denied|robot/i.test(t)) return null;
+  if (t.length > 60) t = t.slice(0, 60) + '…';
+  return { brand: '', name: t };
+}
+
+/** 19storeのURLの文字から名前を作る(ページが読めないとき)。 */
+function slugProductName_(u) {
+  var m = String(u).match(/19store\.net\/products\/([^?#/]+)/i);
+  if (!m) return null;
+  var s = decodeURIComponent(m[1]).split('_');
+  var brand = { bellaforma: 'BELLA FORMA', vetro: 'VETRO' }[s[0].toLowerCase()] || s[0].toUpperCase();
+  var rest = s.slice(1).filter(function (x) { return !/^no\d+$/i.test(x); }).map(function (x) { return x.toUpperCase(); }).join(' ');
+  return rest ? { brand: brand, name: rest } : null;
+}
+
+/** 試し用：木津の届く予定の名前を、URLからどう出るか見る(エディタで実行→ログ)。 */
+function testUrlProductNames() {
+  buildDeliveryLines_('木津店').forEach(function (l) {
+    Logger.log([l.vendor, l.memoName, '→', l.brand, l.displayName].join(' | '));
+  });
 }
