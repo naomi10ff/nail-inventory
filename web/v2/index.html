@@ -1342,7 +1342,20 @@ async function onIncomingScan(code) {
         showIncomingDone(p, next);
         return;
       }
-      const waiting = (S.plan || []).filter((x) => x.stocktake && !x.code && !x.done);
+      // タップした商品が登録済みで、新しいQRラベルを読んだとき(バーコードのない商品に1本ずつQRを貼る・12/11)
+      // → 同じ名前・ブランド・品番で登録して入荷1個(在庫は同じ名前でまとめて見る。届く予定の✓もつく)
+      if (l && l.code && String(code).indexOf('QR-') === 0) {
+        const base = findProduct(l.code) || {};
+        wrap.innerHTML = '<div class="scan-card info"><div class="scan-name">' + esc(l.displayName) + '</div><div class="hint">新しいQRで登録しています…</div></div>';
+        const r = await api('registerProduct', { code: String(code), brand: base.brand || l.brand || 'その他', name: base.name || l.displayName, colorNo: base.colorNo || '', itemNumber: l.itemNumber || '' });
+        p = { code: String(r.code), name: r.name, brand: r.brand, colorNo: r.colorNo, itemNumber: l.itemNumber || '' };
+        S.products.push(p);
+        await recordIncomingOne(p);
+        planOnScan(l.code, 1);
+        showIncomingDone(p, next);
+        return;
+      }
+      const waiting =(S.plan || []).filter((x) => x.stocktake && !x.code && !x.done);
       const toNew = () => renderUnknown(wrap, code, '登録して入荷1個', async (product) => {
         try { await recordIncomingOne(product); showIncomingDone(product, next); } catch (e) { showIncomingError(e, next); }
       }, next);

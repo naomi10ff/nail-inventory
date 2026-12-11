@@ -101,8 +101,10 @@ function itemNumberMap_(store) {
   for (var i = 1; i < data.length; i++) {
     if (data[i][0] !== store) continue;
     var no = String(data[i][10] == null ? '' : data[i][10]).trim().replace(/\.0$/, '');
-    if (!/^\d{4,7}$/.test(no) || map[no]) continue;
-    map[no] = { code: String(data[i][1]), name: data[i][2], brand: data[i][3], colorNo: data[i][9] };
+    if (!/^\d{4,7}$/.test(no)) continue;
+    // 同じ品番の商品が2つ以上(バーコードのない商品に1本ずつQRを貼ったとき)は、最初の商品にまとめて数える
+    if (map[no]) { map[no].codes.push(String(data[i][1])); continue; }
+    map[no] = { code: String(data[i][1]), codes: [String(data[i][1])], name: data[i][2], brand: data[i][3], colorNo: data[i][9] };
   }
   return map;
 }
@@ -159,6 +161,12 @@ function buildDeliveryLines_(store) {
     byCode[c].sort(function (a, b) { return (a.orderDate ? a.orderDate.getTime() : 0) - (b.orderDate ? b.orderDate.getTime() : 0); });
   });
 
+  // 同じ品番の別のコード → 最初のコード
+  var alias = {};
+  Object.keys(numMap).forEach(function (no) {
+    numMap[no].codes.forEach(function (c) { alias[c] = numMap[no].code; });
+  });
+
   if (Object.keys(byCode).length) {
     var log = getSheet_(SHEET_LOG).getDataRange().getValues();
     // 入荷(取り消しのマイナスも含む)をコードごとに時刻順で集める
@@ -167,6 +175,7 @@ function buildDeliveryLines_(store) {
       var r = log[i];
       if (r[1] !== store || r[6] !== '入荷') continue;
       var code = String(r[3]);
+      if (alias[code]) code = alias[code];
       if (!byCode[code]) continue;
       var ts = r[0] instanceof Date ? r[0].getTime() : new Date(r[0]).getTime();
       (incoming[code] = incoming[code] || []).push({ ts: ts, qty: Number(r[7]) || 0 });
