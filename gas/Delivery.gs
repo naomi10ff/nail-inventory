@@ -302,7 +302,7 @@ function urlProductNames_(urls) {
   var uniq = {};
   (urls || []).forEach(function (u) { if (/^https?:\/\//i.test(u)) uniq[u] = true; });
   Object.keys(uniq).forEach(function (u) {
-    var k = 'URLNAME_' + urlNameKey_(u);
+    var k = 'URLNAME2_' + urlNameKey_(u);
     var saved = props.getProperty(k);
     if (saved) { try { out[u] = JSON.parse(saved); return; } catch (e) {} }
     if (cache.get(k)) return; // 少し前に読めなかった
@@ -319,7 +319,7 @@ function urlProductNames_(urls) {
     }));
   } catch (e) { return out; }
   need.forEach(function (u, i) {
-    var k = 'URLNAME_' + urlNameKey_(u);
+    var k = 'URLNAME2_' + urlNameKey_(u);
     var r = null;
     try { r = parseUrlProductName_(u, res[i]); } catch (e) { r = null; }
     if (!r || !r.name) r = slugProductName_(u);
@@ -353,8 +353,13 @@ function parseUrlProductName_(u, resp) {
   var t = m[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
   if (/nailtat\.com/i.test(u)) {
     var p = t.split(/\s+-\s+/);
-    if (p.length >= 3 && /^TAT$/i.test(p[0])) return { brand: p[1].trim(), name: p.slice(2).join(' - ').trim() };
-    return null; // ログイン画面などはTATの商品名ではない
+    if (!(p.length >= 3 && /^TAT$/i.test(p[0]))) return null; // ログイン画面などはTATの商品名ではない
+    var out = { brand: p[1].trim(), name: p.slice(2).join(' - ').trim() };
+    // 色番号・色名は、商品名の見出しのすぐ下にある(例：emena Flash gel → １０３８)
+    var c = html.match(/<h2 class="m-t-n">[\s\S]*?<\/h2>\s*<p>([^<]*)<\/p>/i);
+    var color = c ? c[1].normalize('NFKC').replace(/\s+/g, ' ').trim() : '';
+    if (color && out.name.indexOf(color) === -1) { out.name += ' ' + color; out.colorNo = color; }
+    return out;
   }
   if (/askul\.co\.jp/i.test(u)) {
     t = t.replace(/\s*通販\s*-\s*アスクル[\s\S]*$/, '').replace(/^アスクル[\s　]+/, '').trim();
